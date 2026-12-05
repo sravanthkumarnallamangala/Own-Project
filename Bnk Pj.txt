@@ -1,0 +1,154 @@
+#include <stdio.h>   // for printf and scanf
+#include <stdlib.h>  // exit(0)
+#include <stdbool.h> // true or false
+
+int main()
+{
+    int balance = 10000;       //  starting balance
+    int choice = 0;            // atm menu choice
+    int k;                     // withdraw amount
+    int option = 0;            // bank calculater option
+    int principle, time, rate; // bank calculater invest calculater
+    int D, E;
+
+    // creating a menu
+
+    int username = 202240198;
+    int password = 90527;
+    int user, pass;
+    while (true)
+    {
+        printf("\t\t..............................................\n");   //
+        printf("\t\t\t   WELCOME TO  SAI BANK\n");
+        printf("\t\t..............................................\n");
+        printf("\n");
+        printf("\n");
+        printf("ENTER YOUR USER NUMBER :");
+        scanf("%d", &user);
+        printf("ENTER YOUR PASSWORD :");
+        scanf("%d", &pass);
+        if (user == username)
+        {
+            if (pass == password)
+            {
+                while (true)
+                {
+                    printf("1). WITHDRAW\n");
+                    printf("2). DEPOSIT\n");
+                    printf("3). CHECK BALANCE\n");
+                    printf("4). CHECK BALANCE AND QUIT\n");
+                    printf("5). QUIT\n");
+                    printf("6). BANK CALCULATOR\n");
+                    printf("Enter Choice :");
+                    scanf("%d", &choice);
+
+                    switch (choice)
+                    {
+                    case (1):
+                        printf("Enter your withdraw amount:");
+                        scanf("%d", &k);
+                        if (balance - k >= 0)
+                        {
+                            printf("transction on process\n");
+                            printf("please take the amount\n");
+                            printf("YOUR BALANCE IS %d\n", balance - k);
+                            balance = balance - k;
+                            printf(".........................................\n");
+                            break;
+                        }
+                        if (balance - k < 0)
+                        {
+                            printf("transction on process\n");
+                            printf("insuffient balance\n");
+                            printf("your balance is %d\n", balance);
+                            printf(".........................................\n");
+                            break;
+                        }
+
+                    case (2):
+                        printf("Enter your deposit amount :");
+                        scanf("%d", &k);
+                        balance = balance + k;
+                        printf("your amount is deposited succesfully\n");
+                        printf(".........................................\n");
+                        break;
+
+                    case (3):
+                        printf("your balance is %d\n", balance);
+                        printf(".........................................\n");
+                        break;
+
+                    case (4):
+                        printf("your balance is %d\n", balance);
+                        printf(".........................................\n");
+                        exit(0);
+                        break;
+
+                    case (5):
+                        printf(".........................................\n");
+                        exit(0);
+                        break;
+
+                    case (6):
+
+                        while (true)
+                        {
+                            printf("WELCOME TO BANK CALCULATOR\n");
+                            printf("please select a option :\n");
+                            printf("1) INTREST CALCULATOR :\n");
+                            printf("2) NOTE CALCULATOR :\n");
+                            printf("3) QUIT FROM BANK CALCULATER\n");
+                            printf("Enter any option :");
+                            scanf("%d", &option);
+
+                            switch (option)
+                            {
+                            case (1):
+                                printf("welcome to intrest calculator");
+                                printf("Enter the principle amount :");
+                                scanf("%d", &principle);
+                                printf("Enter the time :");
+                                scanf("%d", &time);
+                                printf("Enter the rate of intrest :");
+                                scanf("%d", &rate);
+                                printf("your simple inrest is %d");
+                                printf("total amount you should is %d");
+                                printf(".........................................\n");
+                                break;
+
+                            case (2):
+
+                                printf("no of 500 notes ");
+                                scanf("%d", &D);
+                                printf("no of 1000 notes ");
+                                scanf("%d", &E);
+                                printf("calculation on process");
+                                printf("your total amount is %d", 500 * D + 1000 * E);
+                                printf(".........................................\n");
+                                break;
+
+                            case (3):
+                                printf(".........................................\n");
+                                exit(0);
+                            }
+                        }
+                    default:
+                    {
+                        printf("invalid choice\n");
+                    }
+                    }
+                }
+            }
+        }
+        else if(user ==0 && pass ==0)
+        {
+            exit(0);
+        }
+        else
+        {
+            printf("\t\t\t INVALID USER NUMBER ORPASSWORD\n");
+            printf("********************************************************************************************************\n");
+        }
+
+    }
+}

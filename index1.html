@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriSense | Crop Health Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Earthly Neutrals -->
+    <!-- Application Structure Plan: A tab-based dashboard structure was chosen for optimal user experience. This design separates distinct user tasks—monitoring data, getting advice, and seeking help—into clear, focused sections (Dashboard, Geo-Advisor, Crop Advisor, FarmChat AI, System). The new Geo-Advisor section provides proactive, location-based crop recommendations, which is a logical complement to the existing data-driven Crop Advisor. This structure prevents information overload and allows farmers to quickly access the tools they need. The flow is intuitive: check status on the dashboard, get general recommendations from the advisor, and ask questions to the chatbot or get location-specific advice from the new Geo-Advisor tab. -->
+    <!-- Visualization & Content Choices: 
+        - Dashboard: Goal is to inform/alert. Uses dynamic stat cards for at-a-glance values. Donut charts (Chart.js) are used as gauges to show levels within a range (Good/Poor), which is visually intuitive. A line chart (Chart.js) shows recent trends, fulfilling the 'change over time' goal.
+        - Geo-Advisor: Goal is to inform/advise based on location. Uses a dropdown selector for user input. The output is dynamically rendered text with a simple, clear card layout for soil and crop information, fulfilling the 'organize/advise' goal.
+        - Crop Advisor: Goal is to organize/recommend. Dynamically generated HTML cards present recommendations clearly. This translates raw data (soil pH, moisture) into actionable advice.
+        - Crop Health & Care: Goal is to provide detailed, actionable crop information. Uses a dropdown and dynamically updates text to show duration, diseases, and treatments in a clean, list-based format.
+        - FarmChat AI & System: Goal is to inform/organize. These use structured HTML to present conversational info and system details, respectively.
+        - All visualizations are rendered on Canvas via Chart.js, fulfilling the no-SVG requirement. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px;
+            max-height: 300px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+                max-height: 350px;
+            }
+        }
+        .gauge-text {
+            position: absolute;
+            top: 58%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .nav-item-active {
+            border-bottom-color: #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .nav-item {
+            border-bottom-color: transparent;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section-active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="app" class="max-w-7xl mx-auto p-4 md:p-6">
+
+        <header class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900" data-translate="appTitle">AgriSense Monitor</h1>
+                <p class="text-gray-500" data-translate="appSubtitle">Your farm's real-time environmental dashboard.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                 <span class="text-sm font-medium" data-translate="languageLabel">Language:</span>
+                <select id="language-selector" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="kn">ಕನ್ನಡ</option>
+                    <option value="zh">中文</option>
+                    <option value="bn">বাংলা</option>
+                </select>
+            </div>
+        </header>
+
+        <nav class="border-b border-gray-200 mb-6">
+            <ul class="flex space-x-4 md:space-x-8 -mb-px">
+                <li><button data-tab="dashboard" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navDashboard">Dashboard</button></li>
+                <li><button data-tab="geo-advisor" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navGeoAdvisor">Geo-Advisor</button></li>
+                <li><button data-tab="advisor" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navAdvisor">Crop Advisor</button></li>
+                <li><button data-tab="crop-care" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navCropCare">Crop Health & Care</button></li>
+                <li><button data-tab="chatbot" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navChatbot">FarmChat AI</button></li>
+                <li><button data-tab="system" class="nav-item text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200" data-translate="navSystem">System Info</button></li>
+            </ul>
+        </nav>
+
+        <main>
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="content-section">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="dashboardTitle">Environmental Overview</h2>
+                    <p class="text-gray-600" data-translate="dashboardIntro">This dashboard provides a live snapshot of the key environmental factors affecting your crops. Data is updated every few seconds from your connected AgriSense device to help you make timely decisions.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Air Quality Card -->
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-semibold text-lg mb-4" data-translate="airQualityTitle">💨 Air Quality</h3>
+                        <div class="relative w-48 h-48 mx-auto">
+                           <canvas id="airQualityGauge"></canvas>
+                           <div class="gauge-text">
+                                <span id="airQualityValue" class="text-4xl font-bold">18</span>
+                                <span class="text-sm text-gray-500 block">AQI</span>
+                           </div>
+                        </div>
+                        <p class="text-center mt-4" data-translate="statusLabel">Status: <span id="airQualityStatus" class="font-semibold px-2 py-1 rounded-full text-sm"></span></p>
+                        <p class="text-center text-sm text-gray-500 mt-2" data-translate="airQualityRange">Good: 0-50, Moderate: 51-100, Poor: 101+</p>
+                    </div>
+
+                    <!-- Water Quality Card -->
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-semibold text-lg mb-4" data-translate="waterQualityTitle">💧 Water Quality</h3>
+                         <div class="relative w-48 h-48 mx-auto">
+                           <canvas id="waterQualityGauge"></canvas>
+                            <div class="gauge-text">
+                                <span id="waterPhValue" class="text-4xl font-bold">6.8</span>
+                                <span class="text-sm text-gray-500 block">pH Level</span>
+                           </div>
+                        </div>
+                        <p class="text-center mt-4" data-translate="statusLabel">Status: <span id="waterQualityStatus" class="font-semibold px-2 py-1 rounded-full text-sm"></span></p>
+                        <p class="text-center text-sm text-gray-500 mt-2" data-translate="waterPhRange">Ideal pH: 6.0 - 7.5</p>
+                    </div>
+
+                    <!-- Soil Health Card -->
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-semibold text-lg mb-4" data-translate="soilHealthTitle">🌱 Soil Health</h3>
+                        <div class="relative w-48 h-48 mx-auto">
+                           <canvas id="soilHealthGauge"></canvas>
+                            <div class="gauge-text">
+                                <span id="soilMoistureValue" class="text-4xl font-bold">55%</span>
+                                <span class="text-sm text-gray-500 block" data-translate="moistureLabel">Moisture</span>
+                           </div>
+                        </div>
+                        <p class="text-center mt-4" data-translate="statusLabel">Status: <span id="soilHealthStatus" class="font-semibold px-2 py-1 rounded-full text-sm"></span></p>
+                        <p class="text-center text-sm text-gray-500 mt-2" data-translate="soilMoistureRange">Ideal Moisture: 40% - 70%</p>
+                        <p class="text-center text-sm text-gray-500 mt-1" data-translate="soilPhRange">Ideal pH: 6.0 - 7.5</p>
+                    </div>
+                     <!-- Weather Card -->
+                     <div class="bg-white p-6 rounded-lg shadow-md flex flex-col justify-between">
+                        <h3 class="font-semibold text-lg mb-4" data-translate="weatherTitle">☀️ Weather</h3>
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate="weatherTemp">Temperature</p>
+                            <p id="weather-temp" class="text-3xl font-bold mb-2">--°C</p>
+                            <div class="flex justify-between items-center text-sm text-gray-500">
+                                <span data-translate="weatherMinMax">Min/Max:</span>
+                                <span id="weather-min-max">--°C / --°C</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-2" data-translate="weatherHumid">Humidity</p>
+                            <p id="weather-humidity" class="text-xl font-bold mb-2">--%</p>
+                            <p id="weather-desc" class="text-lg font-medium text-gray-700">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="font-semibold text-lg mb-4" data-translate="airTrendTitle">PM2.5 Trend (Last 24 Hours)</h3>
+                     <p class="text-gray-600 mb-4 text-sm" data-translate="airTrendIntro">This chart shows the fluctuation of PM2.5 levels over the past 24 hours, helping you identify trends and peak pollution times.</p>
+                     <div class="chart-container">
+                        <canvas id="airTrendChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Geo-Advisor Section -->
+            <section id="geo-advisor-section" class="content-section">
+                 <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="geoAdvisorTitle">Geo-Advisor</h2>
+                    <p class="text-gray-600" data-translate="geoAdvisorIntro">Explore soil types and crop recommendations for different regions. This helps you plan your crop choices based on location-specific soil data.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <label for="location-selector" class="block text-sm font-medium text-gray-700 mb-2" data-translate="selectLocationLabel">Select a Location:</label>
+                    <select id="location-selector" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 w-full md:w-1/2">
+                        <option value="northern-plains" data-translate="locationNorthernPlains">Northern Plains (India)</option>
+                        <option value="coastal-region" data-translate="locationCoastalRegion">Coastal Region (India)</option>
+                        <option value="red-soil" data-translate="locationRedSoil">Red Soil Region (India)</option>
+                        <option value="deccan-plateau" data-translate="locationDeccanPlateau">Deccan Plateau (India)</option>
+                    </select>
+                </div>
+                <div id="geo-results" class="mt-6 p-6 bg-white rounded-lg shadow-md">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col">
+                             <h4 class="font-bold text-lg" data-translate="soilTypeLabel">Soil Type:</h4>
+                             <p id="geo-soil-type" class="text-gray-600 mt-2">--</p>
+                             <p id="geo-soil-details" class="text-gray-500 mt-1 text-sm">--</p>
+                             <p id="geo-soil-ph" class="text-gray-500 mt-1 text-sm">--</p>
+                        </div>
+                        <div class="flex flex-col">
+                            <h4 class="font-bold text-lg" data-translate="suitableCropsLabel">Suitable Crops:</h4>
+                            <p id="geo-suitable-crops" class="text-gray-600 mt-2">--</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- Crop Advisor Section -->
+            <section id="advisor-section" class="content-section">
+                 <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="advisorTitle">AI Crop Advisor</h2>
+                    <p class="text-gray-600" data-translate="advisorIntro">Based on the current environmental data, our system recommends crops that are most likely to thrive. This helps you select resilient varieties and optimize your yield.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-lg font-semibold mb-4" data-translate="currentConditionsTitle">Current Conditions</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-gray-500">Soil pH</p>
+                            <p id="advisorSoilPh" class="text-2xl font-bold">6.5</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate="soilEcLabel">Soil EC (μS/cm)</p>
+                            <p id="advisorSoilEc" class="text-2xl font-bold">750</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate="waterTurbidityLabel">Water Turbidity</p>
+                            <p id="advisorWaterTurbidity" class="text-2xl font-bold">12</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate="airAqiLabel">Air AQI</p>
+                            <p id="advisorAirAqi" class="text-2xl font-bold">18</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold mb-4" data-translate="recommendedCropsTitle">Recommended Crops</h3>
+                    <div id="crop-recommendations" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Crop Health & Care Section -->
+            <section id="crop-care-section" class="content-section">
+                 <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="cropCareTitle">Crop Health & Care</h2>
+                    <p class="text-gray-600" data-translate="cropCareIntro">Get specific information on common diseases, treatments, and care for different crops to ensure healthy growth.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <label for="crop-selector" class="block text-sm font-medium text-gray-700 mb-2" data-translate="selectCropLabel">Select a Crop:</label>
+                    <select id="crop-selector" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 w-full md:w-1/2">
+                        <option value="rice" data-translate="cropRice">Rice</option>
+                        <option value="wheat" data-translate="cropWheat">Wheat</option>
+                        <option value="sugarcane" data-translate="cropSugarcane">Sugarcane</option>
+                        <option value="cotton" data-translate="cropCotton">Cotton</option>
+                        <option value="corn" data-translate="cropCorn">Corn</option>
+                        <option value="groundnut" data-translate="cropGroundnut">Groundnut</option>
+                        <option value="banana" data-translate="cropBanana">Banana</option>
+                        <option value="coconut" data-translate="cropCoconut">Coconut</option>
+                        <option value="chilies" data-translate="cropChilies">Chilies</option>
+                        <option value="lemon" data-translate="cropLemon">Lemon</option>
+                        <option value="vegetables" data-translate="cropVegetables">Vegetables</option>
+                        <option value="mango" data-translate="cropMango">Mango</option>
+                    </select>
+                </div>
+                <div id="crop-care-details" class="mt-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         <div class="bg-white p-6 rounded-lg shadow-md">
+                             <h4 class="font-bold text-lg mb-2" data-translate="idealSoilTitle">Ideal Soil Type:</h4>
+                             <p id="crop-soil-type" class="text-gray-600">--</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                             <h4 class="font-bold text-lg mb-2" data-translate="idealPhTitle">Ideal pH Range:</h4>
+                             <p id="crop-ph-range" class="text-gray-600">--</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                             <h4 class="font-bold text-lg mb-2" data-translate="durationTitle">Duration:</h4>
+                             <p id="crop-duration" class="text-gray-600">--</p>
+                        </div>
+                         <div class="bg-white p-6 rounded-lg shadow-md">
+                             <h4 class="font-bold text-lg mb-2" data-translate="diseasesTitle">Common Diseases:</h4>
+                             <ul id="crop-diseases" class="list-disc list-inside text-gray-600 space-y-1">
+                                 <li>--</li>
+                             </ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h4 class="font-bold text-lg mb-2" data-translate="remediesTitle">Antigens/Remedies:</h4>
+                            <ul id="crop-remedies" class="list-disc list-inside text-gray-600 space-y-1">
+                                <li>--</li>
+                            </ul>
+                        </div>
+                         <div class="bg-white p-6 rounded-lg shadow-md">
+                             <h4 class="font-bold text-lg mb-2" data-translate="spraysTitle">Recommended Sprays:</h4>
+                             <ul id="crop-sprays" class="list-disc list-inside text-gray-600 space-y-1">
+                                 <li>--</li>
+                             </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chatbot Section -->
+            <section id="chatbot-section" class="content-section">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="chatTitle">FarmChat AI</h2>
+                    <p class="text-gray-600" data-translate="chatIntro">Have a question about your data, crop diseases, or general farming practices? Ask our AI assistant for instant guidance and support. It's trained on a vast agricultural database to provide helpful answers.</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-md max-w-2xl mx-auto">
+                    <div id="chat-window" class="p-6 h-96 overflow-y-auto flex flex-col space-y-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="bg-blue-500 text-white p-3 rounded-lg flex-shrink-0">AI</div>
+                            <div class="bg-gray-100 p-3 rounded-lg">
+                                <p data-translate="chatWelcome">Hello! I'm FarmChat AI. How can I help you today? You can ask me about crop suggestions, interpreting your data, or pest control.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-gray-200">
+                        <form id="chat-form" class="flex space-x-3">
+                            <input type="text" id="chat-input" data-translate-placeholder="chatPlaceholder" placeholder="Type your message..." class="flex-grow rounded-md border-gray-300 focus:ring-blue-500 focus:border-blue-500 w-full">
+                            <button type="submit" class="bg-blue-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-blue-700 transition-colors" data-translate="chatSendBtn">Send</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Info Section -->
+            <section id="system-section" class="content-section">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold mb-1" data-translate="systemTitle">About the AgriSense System</h2>
+                    <p class="text-gray-600" data-translate="systemIntro">This application is the software component of a complete environmental monitoring solution designed to empower farmers. Here's a breakdown of how the system works from field to screen.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4" data-translate="hardwareTitle">Hardware Components</h3>
+                        <p class="mb-4 text-gray-600" data-translate="hardwareIntro">A physical device placed in your field contains a suite of sensors to collect data directly from the environment.</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-start"><span class="bg-blue-100 text-blue-800 text-sm font-medium mr-3 px-2.5 py-0.5 rounded-full">ESP32</span> <span data-translate="esp32Desc">A microcontroller with Wi-Fi to process data and send it to the cloud.</span></li>
+                            <li class="flex items-start"><span class="bg-green-100 text-green-800 text-sm font-medium mr-3 px-2.5 py-0.5 rounded-full" data-translate="airSensorsBadge">Air Sensors</span> <span data-translate="airSensorsDesc">Measures PM2.5, CO, and other gases to calculate the Air Quality Index (AQI).</span></li>
+                            <li class="flex items-start"><span class="bg-cyan-100 text-cyan-800 text-sm font-medium mr-3 px-2.5 py-0.5 rounded-full" data-translate="waterSensorsBadge">Water Sensors</span> <span data-translate="waterSensorsDesc">Measures pH, turbidity, and electrical conductivity in your irrigation source.</span></li>
+                            <li class="flex items-start"><span class="bg-yellow-100 text-yellow-800 text-sm font-medium mr-3 px-2.5 py-0.5 rounded-full" data-translate="soilSensorsBadge">Soil Sensors</span> <span data-translate="soilSensorsDesc">Measures moisture, pH, and salinity directly in the soil.</span></li>
+                        </ul>
+                    </div>
+                     <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4" data-translate="dataWorkflowTitle">Data Workflow</h3>
+                        <p class="mb-4 text-gray-600" data-translate="dataWorkflowIntro">The journey of data from the sensor to your screen follows a simple, robust path.</p>
+                        <ol class="relative border-l border-gray-200">                  
+                            <li class="mb-6 ml-4">
+                                <div class="absolute w-3 h-3 bg-gray-300 rounded-full mt-1.5 -left-1.5 border border-white"></div>
+                                <h4 class="text-lg font-semibold" data-translate="step1Title">1. Data Collection</h4>
+                                <p class="text-sm text-gray-600" data-translate="step1Desc">Sensors on the hardware unit continuously read environmental data.</p>
+                            </li>
+                            <li class="mb-6 ml-4">
+                                <div class="absolute w-3 h-3 bg-gray-300 rounded-full mt-1.5 -left-1.5 border border-white"></div>
+                                <h4 class="text-lg font-semibold" data-translate="step2Title">2. Local Display</h4>
+                                <p class="text-sm text-gray-600" data-translate="step2Desc">A small OLED screen on the device shows instant readings and status alerts.</p>
+                            </li>
+                             <li class="mb-6 ml-4">
+                                <div class="absolute w-3 h-3 bg-gray-300 rounded-full mt-1.5 -left-1.5 border border-white"></div>
+                                <h4 class="text-lg font-semibold" data-translate="step3Title">3. Cloud Transmission</h4>
+                                <p class="text-sm text-gray-600" data-translate="step3Desc">The ESP32 connects to Wi-Fi and sends the data to a secure cloud database (e.g., Firebase).</p>
+                            </li>
+                            <li class="ml-4">
+                                <div class="absolute w-3 h-3 bg-gray-300 rounded-full mt-1.5 -left-1.5 border border-white"></div>
+                                <h4 class="text-lg font-semibold" data-translate="step4Title">4. Web Visualization</h4>
+                                <p class="text-sm text-gray-600" data-translate="step4Desc">This web application fetches the latest data from the cloud and displays it on your dashboard in real-time.</p>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const translations = {
+        en: {
+            appTitle: 'AgriSense Monitor',
+            appSubtitle: "Your farm's real-time environmental dashboard.",
+            languageLabel: 'Language:',
+            navDashboard: 'Dashboard',
+            navGeoAdvisor: 'Geo-Advisor',
+            navAdvisor: 'Crop Advisor',
+            navCropCare: 'Crop Health & Care',
+            navChatbot: 'FarmChat AI',
+            navSystem: 'System Info',
+            dashboardTitle: 'Environmental Overview',
+            dashboardIntro: 'This dashboard provides a live snapshot of the key environmental factors affecting your crops. Data is updated every few seconds from your connected AgriSense device to help you make timely decisions.',
+            airQualityTitle: '💨 Air Quality',
+            statusLabel: 'Status:',
+            waterQualityTitle: '💧 Water Quality',
+            soilHealthTitle: '🌱 Soil Health',
+            moistureLabel: 'Moisture',
+            airTrendTitle: 'PM2.5 Trend (Last 24 Hours)',
+            weatherTitle: '☀️ Weather',
+            weatherTemp: 'Temperature',
+            weatherHumid: 'Humidity',
+            weatherSunny: 'Sunny',
+            weatherPartlyCloudy: 'Partly Cloudy',
+            weatherRainy: 'Rainy',
+            airQualityRange: 'Good: 0-50, Moderate: 51-100, Poor: 101+',
+            waterPhRange: 'Ideal pH: 6.0 - 7.5',
+            soilMoistureRange: 'Ideal Moisture: 40% - 70%',
+            soilPhRange: 'Ideal pH: 6.0 - 7.5',
+            weatherMinMax: 'Min/Max:',
+            geoAdvisorTitle: 'Geo-Advisor',
+            geoAdvisorIntro: 'Explore soil types and crop recommendations for different regions. This helps you plan your crop choices based on location-specific soil data.',
+            selectLocationLabel: 'Select a Location:',
+            soilTypeLabel: 'Soil Type:',
+            soilDetailsLabel: 'Details:',
+            soilPhRangeLabel: 'Ideal pH Range:',
+            suitableCropsLabel: 'Suitable Crops:',
+            locationNorthernPlains: 'Northern Plains (India)',
+            locationCoastalRegion: 'Coastal Region (India)',
+            locationRedSoil: 'Red Soil Region (India)',
+            locationDeccanPlateau: 'Deccan Plateau (India)',
+            soilAlluvial: 'Alluvial Soil',
+            soilLaterite: 'Laterite Soil',
+            soilRed: 'Red Soil',
+            soilBlack: 'Black Soil',
+            soilAlluvialDetails: 'Highly fertile, rich in potash and lime. Found in river basins. Ideal for intensive farming.',
+            soilLateriteDetails: 'Rich in iron and aluminum. Found in heavy rainfall areas. Less fertile, but good for certain crops.',
+            soilRedDetails: 'Reddish color due to iron content. Found in low rainfall areas. Porous and suitable for dry farming.',
+            soilBlackDetails: 'Dark-colored, rich in clay and moisture-retentive. Ideal for cotton and sugarcane.',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'Rice, Wheat, Sugarcane, Maize',
+            cropsLaterite: 'Tea, Coffee, Cashew, Tapioca',
+            cropsRed: 'Groundnut, Maize, Pulses, Millets',
+            cropsBlack: 'Cotton, Sugarcane, Jowar, Wheat',
+            advisorTitle: 'AI Crop Advisor',
+            advisorIntro: 'Based on the current environmental data, our system recommends crops that are most likely to thrive. This helps you select resilient varieties and optimize your yield.',
+            currentConditionsTitle: 'Current Conditions',
+            soilEcLabel: 'Soil EC (μS/cm)',
+            waterTurbidityLabel: 'Water Turbidity',
+            airAqiLabel: 'Air AQI',
+            recommendedCropsTitle: 'Recommended Crops',
+            cropCareTitle: 'Crop Health & Care',
+            cropCareIntro: 'Get specific information on common diseases, treatments, and care for different crops to ensure healthy growth.',
+            selectCropLabel: 'Select a Crop:',
+            cropRice: 'Rice',
+            cropWheat: 'Wheat',
+            cropSugarcane: 'Sugarcane',
+            cropCotton: 'Cotton',
+            cropCorn: 'Corn',
+            cropGroundnut: 'Groundnut',
+            cropBanana: 'Banana',
+            cropCoconut: 'Coconut',
+            cropChilies: 'Chilies',
+            cropLemon: 'Lemon',
+            cropVegetables: 'Vegetables',
+            cropMango: 'Mango',
+            idealSoilTitle: 'Ideal Soil Type:',
+            idealPhTitle: 'Ideal pH Range:',
+            riceSoil: 'Alluvial, Clayey Loam',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'Sandy Loam, Clay Loam',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'Alluvial, Black Soil',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'Black Soil',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'Loamy, Sandy Loam',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'Sandy Loam',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'Alluvial, Loamy',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'Sandy, Laterite',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'Sandy Loam, Loamy',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'Sandy Loam, Loamy',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'Loamy, Sandy Loam',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'Alluvial, Sandy Loam',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 Months',
+            wheatDuration: '4-5 Months',
+            sugarcaneDuration: '10-18 Months',
+            cottonDuration: '5-6 Months',
+            cornDuration: '3-4 Months',
+            groundnutDuration: '4-5 Months',
+            bananaDuration: '9-12 Months',
+            coconutDuration: '12+ Months',
+            chiliesDuration: '4-6 Months',
+            lemonDuration: '5-7 Months',
+            vegetablesDuration: '3-4 Months',
+            mangoDuration: '3-5 Years (for fruiting)',
+            riceDiseases: ['Bacterial Blight', 'Blast', 'Brown Spot'],
+            riceRemedies: ['Streptomycin, Copper Compounds', 'Tricyclazole, Azoxystrobin', 'Mancozeb'],
+            riceSprays: ['Streptomycin (for Blight)', 'Fungicide spray (for Blast)'],
+            wheatDiseases: ['Rust', 'Powdery Mildew', 'Loose Smut'],
+            wheatRemedies: ['Propiconazole, Tebuconazole', 'Fungicide mix', 'Seed treatment'],
+            wheatSprays: ['Systemic fungicides'],
+            sugarcaneDiseases: ['Red Rot', 'Smut', 'Wilt'],
+            sugarcaneRemedies: ['Hot Water Treatment of Sets', 'Fungicide application', 'Resistant varieties'],
+            sugarcaneSprays: ['Mancozeb'],
+            cottonDiseases: ['Boll Rot', 'Bacterial Blight', 'Leaf Curl Virus'],
+            cottonRemedies: ['Copper fungicides', 'Seed treatment with Streptomycin', 'Insecticide for vector control'],
+            cottonSprays: ['Copper-based fungicides'],
+            cornDiseases: ['Downy Mildew', 'Rust', 'Southern Leaf Blight'],
+            cornRemedies: ['Metalaxyl', 'Azoxystrobin', 'Fungicides'],
+            cornSprays: ['Fungicide spray (for Downy Mildew)', 'Propiconazole spray (for Rust)'],
+            groundnutDiseases: ['Leaf Spot', 'Rust', 'Collar Rot'],
+            groundnutRemedies: ['Mancozeb', 'Hexaconazole', 'Seed treatment'],
+            groundnutSprays: ['Fungicide spray (for Leaf Spot)', 'Foliar fungicide'],
+            bananaDiseases: ['Panama Disease', 'Sigatoka', 'Bunchy Top Virus'],
+            bananaRemedies: ['Bio-control agents', 'Propiconazol', 'Virus-free planting material'],
+            bananaSprays: ['Copper fungicides (for Sigatoka)', 'Systemic fungicide'],
+            coconutDiseases: ['Bud Rot', 'Root Wilt'],
+            coconutRemedies: ['Bordeaux mixture', 'Not known (complex disease)'],
+            coconutSprays: ['Copper Oxychloride (for Bud Rot)'],
+            chiliesDiseases: ['Anthracnose', 'Leaf Curl', 'Damping Off'],
+            chiliesRemedies: ['Copper Oxychloride', 'Imidacloprid', 'Seed treatment'],
+            chiliesSprays: ['Fungicide spray', 'Insecticide spray'],
+            lemonDiseases: ['Canker', 'Gummosis', 'Tristeza Virus'],
+            lemonRemedies: ['Copper sprays', 'Phosphorous acid', 'Resistant rootstock'],
+            lemonSprays: ['Copper-based sprays', 'Fungicides'],
+            vegetablesDiseases: ['Early Blight', 'Bacterial Wilt', 'Powdery Mildew'],
+            vegetablesRemedies: ['Mancozeb', 'Streptomycin', 'Sulphur dust'],
+            vegetablesSprays: ['Fungicide sprays (for Early Blight)', 'Antibiotic sprays (for Bacterial Wilt)'],
+            mangoDiseases: ['Anthracnose', 'Powdery Mildew', 'Black Tip'],
+            mangoRemedies: ['Mancozeb, Carbendazim', 'Sulphur sprays', 'Borax spray'],
+            mangoSprays: ['Systemic fungicides'],
+            chatTitle: 'FarmChat AI',
+            chatIntro: "Have a question about your data, crop diseases, or general farming practices? Ask our AI assistant for instant guidance and support. It's trained on a vast agricultural database to provide helpful answers.",
+            chatWelcome: "Hello! I'm FarmChat AI. How can I help you today? You can ask me about crop suggestions, interpreting your data, or pest control.",
+            chatPlaceholder: "Type your message...",
+            chatSendBtn: "Send",
+            systemTitle: 'About the AgriSense System',
+            systemIntro: 'This application is the software component of a complete environmental monitoring solution designed to empower farmers. Here\'s a breakdown of how the system works from field to screen.',
+            hardwareTitle: 'Hardware Components',
+            hardwareIntro: 'A physical device placed in your field contains a suite of sensors to collect data directly from the environment.',
+            esp32Desc: 'A microcontroller with Wi-Fi to process data and send it to the cloud.',
+            airSensorsBadge: 'Air Sensors',
+            airSensorsDesc: 'Measures PM2.5, CO, and other gases to calculate the Air Quality Index (AQI).',
+            waterSensorsBadge: 'Water Sensors',
+            waterSensorsDesc: 'Measures pH, turbidity, and electrical conductivity in your irrigation source.',
+            soilSensorsBadge: 'Soil Sensors',
+            soilSensorsDesc: 'Measures moisture, pH, and salinity directly in the soil.',
+            dataWorkflowTitle: 'Data Workflow',
+            dataWorkflowIntro: 'The journey of data from the sensor to your screen follows a simple, robust path.',
+            step1Title: '1. Data Collection',
+            step1Desc: 'Sensors on the hardware unit continuously read environmental data.',
+            step2Title: '2. Local Display',
+            step2Desc: 'A small OLED screen on the device shows instant readings and status alerts.',
+            step3Title: '3. Cloud Transmission',
+            step3Desc: 'The ESP32 connects to Wi-Fi and sends the data to a secure cloud database (e.g., Firebase).',
+            step4Title: '4. Web Visualization',
+            step4Desc: 'This web application fetches the latest data from the cloud and displays it on your dashboard in real-time.',
+            goodStatus: 'Good',
+            moderateStatus: 'Moderate',
+            poorStatus: 'Poor',
+            optimalStatus: 'Optimal',
+            suboptimalStatus: 'Suboptimal',
+            idealStatus: 'Ideal',
+            needsAttentionStatus: 'Needs Attention',
+            cropNotFound: 'Current conditions are challenging. Consider soil amendments before planting.',
+            lettuceReason: 'Thrives in neutral pH and low salinity soils.',
+            carrotsReason: 'Prefers well-drained, neutral soil.',
+            potatoesReason: 'Tolerant to slightly acidic soils.',
+            blueberriesReason: 'Prefers acidic soil conditions.',
+            barleyReason: 'Known for its tolerance to saline soils.',
+            spinachReason: 'Moderately tolerant to soil salinity.',
+            cornReason: 'Adaptable to a wide range of conditions.',
+            chatResponse1: 'Based on current data, I\'d recommend planting [CROP_LIST]. They are well-suited for the current soil conditions.',
+            chatResponse2: "The current soil conditions seem challenging. It might be best to amend the soil before planting.",
+            chatResponse3: "The current Air Quality Index (AQI) is [AQI_VALUE], which is considered '[AQI_STATUS]'. This means air pollution poses little or no risk to your crops.",
+            chatResponse4: "Your soil moisture is at [MOISTURE_VALUE]%, and the pH is [PH_VALUE]. This is currently in the ideal range for many common crops.",
+            chatResponse5: "Hello there! How can I assist with your farm today?",
+            chatResponse6: "I'm not sure how to answer that. I can help with questions about crop suggestions, pollution data, and general farming tips.",
+        },
+        es: {
+            appTitle: 'AgriSense Monitor',
+            appSubtitle: 'El tablero ambiental en tiempo real de tu granja.',
+            languageLabel: 'Idioma:',
+            navDashboard: 'Tablero',
+            navGeoAdvisor: 'Geo-Asesor',
+            navAdvisor: 'Asesor de Cultivos',
+            navCropCare: 'Salud y Cuidado de Cultivos',
+            navChatbot: 'FarmChat IA',
+            navSystem: 'Info del Sistema',
+            dashboardTitle: 'Resumen Ambiental',
+            dashboardIntro: 'Este tablero proporciona una instantánea en vivo de los factores ambientales clave que afectan a tus cultivos. Los datos se actualizan cada pocos segundos desde tu dispositivo AgriSense conectado para ayudarte a tomar decisiones oportunas.',
+            airQualityTitle: '💨 Calidad del Aire',
+            statusLabel: 'Estado:',
+            waterQualityTitle: '💧 Calidad del Agua',
+            soilHealthTitle: '🌱 Salud del Suelo',
+            moistureLabel: 'Humedad',
+            airTrendTitle: 'Tendencia de PM2.5 (Últimas 24 Horas)',
+            weatherTitle: '☀️ Clima',
+            weatherTemp: 'Temperatura',
+            weatherHumid: 'Humedad',
+            weatherSunny: 'Soleado',
+            weatherPartlyCloudy: 'Parcialmente nublado',
+            weatherRainy: 'Lluvioso',
+            airQualityRange: 'Bueno: 0-50, Moderado: 51-100, Pobre: 101+',
+            waterPhRange: 'pH Ideal: 6.0 - 7.5',
+            soilMoistureRange: 'Humedad Ideal: 40% - 70%',
+            soilPhRange: 'pH Ideal: 6.0 - 7.5',
+            weatherMinMax: 'Mín/Máx:',
+            geoAdvisorTitle: 'Geo-Asesor',
+            geoAdvisorIntro: 'Explora los tipos de suelo y las recomendaciones de cultivos para diferentes regiones. Esto te ayuda a planificar tus elecciones de cultivos basándote en datos de suelo específicos de la ubicación.',
+            selectLocationLabel: 'Selecciona una ubicación:',
+            soilTypeLabel: 'Tipo de Suelo:',
+            soilDetailsLabel: 'Detalles:',
+            soilPhRangeLabel: 'Rango de pH Ideal:',
+            suitableCropsLabel: 'Cultivos Adecuados:',
+            locationNorthernPlains: 'Llanuras del Norte (India)',
+            locationCoastalRegion: 'Región Costera (India)',
+            locationRedSoil: 'Región de Suelo Rojo (India)',
+            locationDeccanPlateau: 'Meseta de Deccan (India)',
+            soilAlluvial: 'Suelo Aluvial',
+            soilLaterite: 'Suelo Laterita',
+            soilRed: 'Suelo Rojo',
+            soilBlack: 'Suelo Negro',
+            soilAlluvialDetails: 'Muy fértil, rico en potasa y cal. Se encuentra en las cuencas de los ríos. Ideal para la agricultura intensiva.',
+            soilLateriteDetails: 'Rico en hierro y aluminio. Se encuentra en zonas de fuertes lluvias. Menos fértil, pero bueno para ciertos cultivos.',
+            soilRedDetails: 'Color rojizo debido al contenido de hierro. Se encuentra en zonas de baja pluviosidad. Poroso y apto para la agricultura de secano.',
+            soilBlackDetails: 'De color oscuro, rico en arcilla y retiene la humedad. Ideal para el algodón y la caña de azúcar.',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'Arroz, Trigo, Caña de Azúcar, Maíz',
+            cropsLaterite: 'Té, Café, Anacardo, Tapioca',
+            cropsRed: 'Maní, Maíz, Legumbres, Mijo',
+            cropsBlack: 'Algodón, Caña de Azúcar, Jowar, Trigo',
+            advisorTitle: 'Asesor de Cultivos IA',
+            advisorIntro: 'Basado en los datos ambientales actuales, nuestro sistema recomienda cultivos que tienen más probabilidades de prosperar. Esto te ayuda a seleccionar variedades resistentes y optimizar tu rendimiento.',
+            currentConditionsTitle: 'Condiciones Actuales',
+            soilEcLabel: 'CE del Suelo (μS/cm)',
+            waterTurbidityLabel: 'Turbidez del Agua',
+            airAqiLabel: 'ICA del Aire',
+            recommendedCropsTitle: 'Cultivos Recomendados',
+            cropCareTitle: 'Salud y Cuidado de Cultivos',
+            cropCareIntro: 'Obtén información específica sobre enfermedades comunes, tratamientos y cuidado para diferentes cultivos para asegurar un crecimiento saludable.',
+            selectCropLabel: 'Selecciona un Cultivo:',
+            cropRice: 'Arroz',
+            cropWheat: 'Trigo',
+            cropSugarcane: 'Caña de Azúcar',
+            cropCotton: 'Algodón',
+            cropCorn: 'Maíz',
+            cropGroundnut: 'Maní',
+            cropBanana: 'Plátano',
+            cropCoconut: 'Coco',
+            cropChilies: 'Chiles',
+            cropLemon: 'Limón',
+            cropVegetables: 'Verduras',
+            cropMango: 'Mango',
+            idealSoilTitle: 'Tipo de Suelo Ideal:',
+            idealPhTitle: 'Rango de pH Ideal:',
+            riceSoil: 'Aluvial, Arcilloso',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'Franco Arenoso, Arcilloso',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'Aluvial, Suelo Negro',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'Suelo Negro',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'Franco, Franco Arenoso',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'Franco Arenoso',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'Aluvial, Franco',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'Arenoso, Laterita',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'Franco Arenoso, Franco',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'Franco Arenoso, Franco',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'Franco, Franco Arenoso',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'Aluvial, Franco Arenoso',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 Meses',
+            wheatDuration: '4-5 Meses',
+            sugarcaneDuration: '10-18 Meses',
+            cottonDuration: '5-6 Meses',
+            cornDuration: '3-4 Meses',
+            groundnutDuration: '4-5 Meses',
+            bananaDuration: '9-12 Meses',
+            coconutDuration: '12+ Meses',
+            chiliesDuration: '4-6 Meses',
+            lemonDuration: '5-7 Meses',
+            vegetablesDuration: '3-4 Meses',
+            mangoDuration: '3-5 Años (para fructificación)',
+            riceDiseases: ['Tizón Bacteriano', 'Quemadura', 'Mancha Marrón'],
+            riceRemedies: ['Estreptomicina, Compuestos de Cobre', 'Triciclazol, Azoxistrobina', 'Mancozeb'],
+            riceSprays: ['Estreptomicina (para Tizón)', 'Spray fungicida (para Quemadura)'],
+            wheatDiseases: ['Roya', 'Oídio', 'Carbón Suelto'],
+            wheatRemedies: ['Propiconazol, Tebuconazol', 'Mezcla de fungicidas', 'Tratamiento de semillas'],
+            wheatSprays: ['Fungicidas sistémicos'],
+            sugarcaneDiseases: ['Podredumbre Roja', 'Carbón', 'Marchitez'],
+            sugarcaneRemedies: ['Tratamiento de Agua Caliente de Brotes', 'Aplicación de fungicida', 'Variedades resistentes'],
+            sugarcaneSprays: ['Mancozeb'],
+            cottonDiseases: ['Podredumbre de la cápsula', 'Tizón Bacteriano', 'Virus del Enrollamiento de la Hoja'],
+            cottonRemedies: ['Fungicidas de cobre', 'Tratamiento de semillas con estreptomicina', 'Insecticida para control de vectores'],
+            cottonSprays: ['Fungicidas a base de cobre'],
+            cornDiseases: ['Mildiu Velloso', 'Roya', 'Tizón de la Hoja del Sur'],
+            cornRemedies: ['Metalaxil', 'Azoxistrobina', 'Fungicidas'],
+            cornSprays: ['Spray fungicida (para Mildiu)', 'Spray de Propiconazol (para Roya)'],
+            groundnutDiseases: ['Mancha Foliar', 'Roya', 'Podredumbre del Cuello'],
+            groundnutRemedies: ['Mancozeb', 'Hexaconazol', 'Tratamiento de semillas'],
+            groundnutSprays: ['Spray fungicida (para Mancha Foliar)', 'Fungicida foliar'],
+            bananaDiseases: ['Enfermedad de Panamá', 'Sigatoka', 'Virus del Moho Cespitoso'],
+            bananaRemedies: ['Agentes de bio-control', 'Propiconazol', 'Material de siembra libre de virus'],
+            bananaSprays: ['Fungicidas de cobre (para Sigatoka)', 'Fungicida sistémico'],
+            coconutDiseases: ['Pudrición del Cogollo', 'Marchitez del Tallo'],
+            coconutRemedies: ['Mezcla de Burdeos', 'Desconocido (enfermedad compleja)'],
+            coconutSprays: ['Oxicloruro de Cobre (para Pudrición del Cogollo)'],
+            chiliesDiseases: ['Antracnosis', 'Virus del enrollamiento de la hoja', 'Marchitamiento Fúngico'],
+            chiliesRemedies: ['Oxicloruro de Cobre', 'Imidacloprid', 'Tratamiento de semillas'],
+            chiliesSprays: ['Spray fungicida', 'Spray insecticida'],
+            lemonDiseases: ['Chancro', 'Gomosis', 'Virus de la tristeza'],
+            lemonRemedies: ['Sprays de cobre', 'Ácido fosforoso', 'Portainjerto resistente'],
+            lemonSprays: ['Sprays a base de cobre', 'Fungicidas'],
+            vegetablesDiseases: ['Tizón Temprano', 'Marchitez Bacteriana', 'Oídio'],
+            vegetablesRemedies: ['Mancozeb', 'Estreptomicina', 'Polvo de azufre'],
+            vegetablesSprays: ['Sprays fungicidas (para Tizón)', 'Sprays antibióticos (para Marchitez)'],
+            mangoDiseases: ['Antracnosis', 'Oídio', 'Punta Negra'],
+            mangoRemedies: ['Mancozeb, Carbendazim', 'Sprays de azufre', 'Spray de bórax'],
+            mangoSprays: ['Fungicidas sistémicos'],
+            chatTitle: 'FarmChat IA',
+            chatIntro: '¿Tienes una pregunta sobre tus datos, enfermedades de los cultivos o prácticas agrícolas generales? Pregunta a nuestro asistente de IA para obtener orientación y soporte instantáneos. Está entrenado en una vasta base de datos agrícola para proporcionar respuestas útiles.',
+            chatWelcome: "¡Hola! Soy FarmChat IA. ¿En qué puedo ayudarte hoy? Puedes preguntarme sobre sugerencias de cultivos, interpretar tus datos o el control de plagas.",
+            chatPlaceholder: "Escribe tu mensaje...",
+            chatSendBtn: "Enviar",
+            systemTitle: 'Acerca del Sistema AgriSense',
+            systemIntro: 'Esta aplicación es el componente de software de una solución completa de monitoreo ambiental diseñada para empoderar a los agricultores. Aquí hay un desglose de cómo funciona el sistema desde el campo hasta la pantalla.',
+            hardwareTitle: 'Componentes de Hardware',
+            hardwareIntro: 'Un dispositivo físico colocado en tu campo contiene un conjunto de sensores para recolectar datos directamente del medio ambiente.',
+            esp32Desc: 'Un microcontrolador con Wi-Fi para procesar datos y enviarlos a la nube.',
+            airSensorsBadge: 'Sensores de Aire',
+            airSensorsDesc: 'Mide PM2.5, CO y otros gases para calcular el Índice de Calidad del Aire (ICA).',
+            waterSensorsBadge: 'Sensores de Agua',
+            waterSensorsDesc: 'Mide el pH, la turbidez y la conductividad eléctrica en tu fuente de riego.',
+            soilSensorsBadge: 'Sensores de Suelo',
+            soilSensorsDesc: 'Mide la humedad, el pH y la salinidad directamente en el suelo.',
+            dataWorkflowTitle: 'Flujo de Datos',
+            dataWorkflowIntro: 'El viaje de los datos desde el sensor hasta tu pantalla sigue un camino simple y robusto.',
+            step1Title: '1. Recolección de Datos',
+            step1Desc: 'Los sensores en la unidad de hardware leen continuamente los datos ambientales.',
+            step2Title: '2. Pantalla Local',
+            step2Desc: 'Una pequeña pantalla OLED en el dispositivo muestra lecturas instantáneas y alertas de estado.',
+            step3Title: '3. Transmisión a la Nube',
+            step3Desc: 'El ESP32 se conecta a Wi-Fi y envía los datos a una base de datos segura en la nube (ej., Firebase).',
+            step4Title: '4. Web Visualización',
+            step4Desc: 'Esta aplicación web obtiene los datos más recientes de la nube y los muestra en tu tablero en tiempo real.',
+            goodStatus: 'Bueno',
+            moderateStatus: 'Moderado',
+            poorStatus: 'Pobre',
+            optimalStatus: 'Óptimo',
+            suboptimalStatus: 'Subóptimo',
+            idealStatus: 'Ideal',
+            needsAttentionStatus: 'Necesita Atención',
+            cropNotFound: 'Las condiciones actuales son difíciles. Considera enmiendas del suelo antes de plantar.',
+            lettuceReason: 'Prospera en suelos con pH neutro y baja salinidad.',
+            carrotsReason: 'Prefiere suelos bien drenados y neutros.',
+            potatoesReason: 'Tolerante a suelos ligeramente ácidos.',
+            blueberriesReason: 'Prefiere condiciones de suelo ácidas.',
+            barleyReason: 'Conocido por su tolerancia a los suelos salinos.',
+            spinachReason: 'Moderadamente tolerante a la salinidad del suelo.',
+            cornReason: 'Adaptable a una amplia gama de condiciones.',
+            chatResponse1: 'Basado en los datos actuales, te recomendaría plantar [CROP_LIST]. Son muy adecuados para las condiciones actuales del suelo.',
+            chatResponse2: "Las condiciones actuales del suelo parecen difíciles. Sería mejor enmendar el suelo antes de plantar.",
+            chatResponse3: "El Índice de Calidad del Aire (ICA) actual es de [AQI_VALUE], lo que se considera 'Bueno'. Esto significa que la contaminación del aire representa poco o ningún riesgo para tus cultivos.",
+            chatResponse4: "Tu humedad del suelo es de [MOISTURE_VALUE]%, y el pH es de [PH_VALUE]. Esto está actualmente en el rango ideal para muchos cultivos comunes.",
+            chatResponse5: "¡Hola! ¿En qué puedo ayudarte hoy con tu granja?",
+            chatResponse6: "No estoy seguro de cómo responder a eso. Puedo ayudarte con preguntas sobre sugerencias de cultivos, datos de contaminación y consejos agrícolas generales.",
+        },
+        hi: {
+            appTitle: 'एग्रीसेंस मॉनिटर',
+            appSubtitle: 'आपके खेत का वास्तविक समय पर्यावरण डैशबोर्ड।',
+            languageLabel: 'भाषा:',
+            navDashboard: 'डैशबोर्ड',
+            navGeoAdvisor: 'भू-सलाहकार',
+            navAdvisor: 'फसल सलाहकार',
+            navCropCare: 'फसल स्वास्थ्य और देखभाल',
+            navChatbot: 'फार्मचैट एआई',
+            navSystem: 'सिस्टम जानकारी',
+            dashboardTitle: 'पर्यावरण अवलोकन',
+            dashboardIntro: 'यह डैशबोर्ड आपके फसलों को प्रभावित करने वाले प्रमुख पर्यावरणीय कारकों का एक लाइव स्नैपशॉट प्रदान करता है। आपके कनेक्टेड एग्रीसेंस डिवाइस से हर कुछ सेकंड में डेटा अपडेट होता है ताकि आप समय पर निर्णय ले सकें।',
+            airQualityTitle: '💨 वायु गुणवत्ता',
+            statusLabel: 'स्थिति:',
+            waterQualityTitle: '💧 जल गुणवत्ता',
+            soilHealthTitle: '🌱 मृदा स्वास्थ्य',
+            moistureLabel: 'नमी',
+            airTrendTitle: 'PM2.5 ट्रेंड (पिछले 24 घंटे)',
+            weatherTitle: '☀️ मौसम',
+            weatherTemp: 'तापमान',
+            weatherHumid: 'नमी',
+            weatherSunny: 'धूप',
+            weatherPartlyCloudy: 'आंशिक रूप से बादल छाए',
+            weatherRainy: 'बारिश',
+            airQualityRange: 'अच्छा: 0-50, मध्यम: 51-100, खराब: 101+',
+            waterPhRange: 'आदर्श pH: 6.0 - 7.5',
+            soilMoistureRange: 'आदर्श नमी: 40% - 70%',
+            soilPhRange: 'आदर्श pH: 6.0 - 7.5',
+            weatherMinMax: 'न्यूनतम/अधिकतम:',
+            geoAdvisorTitle: 'भू-सलाहकार',
+            geoAdvisorIntro: 'विभिन्न क्षेत्रों के लिए मिट्टी के प्रकार और फसल की सिफारिशों का पता लगाएं। यह आपको स्थान-विशेष मिट्टी डेटा के आधार पर अपनी फसल के विकल्पों की योजना बनाने में मदद करता है।',
+            selectLocationLabel: 'एक स्थान चुनें:',
+            soilTypeLabel: 'मिट्टी का प्रकार:',
+            soilDetailsLabel: 'विवरण:',
+            soilPhRangeLabel: 'आदर्श pH रेंज:',
+            suitableCropsLabel: 'उपयुक्त फसलें:',
+            locationNorthernPlains: 'उत्तरी मैदान (भारत)',
+            locationCoastalRegion: 'तटीय क्षेत्र (भारत)',
+            locationRedSoil: 'लाल मिट्टी क्षेत्र (भारत)',
+            locationDeccanPlateau: 'दक्कन पठार (भारत)',
+            soilAlluvial: 'जलोढ़ मिट्टी',
+            soilLaterite: 'लेटराइट मिट्टी',
+            soilRed: 'लाल मिट्टी',
+            soilBlack: 'काली मिट्टी',
+            soilAlluvialDetails: 'अत्यधिक उपजाऊ, पोटाश और चूने से भरपूर। नदी घाटियों में पाई जाती है। गहन कृषि के लिए आदर्श।',
+            soilLateriteDetails: 'लोहा और एल्यूमीनियम से भरपूर। भारी वर्षा वाले क्षेत्रों में पाई जाती है। कम उपजाऊ, लेकिन कुछ फसलों के लिए अच्छी।',
+            soilRedDetails: 'लोहे की सामग्री के कारण लाल रंग। कम वर्षा वाले क्षेत्रों में पाई जाती है। छिद्रपूर्ण और शुष्क खेती के लिए उपयुक्त।',
+            soilBlackDetails: 'गहरे रंग की, चिकनी मिट्टी और नमी बनाए रखने वाली। कपास और गन्ने के लिए आदर्श।',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'चावल, गेहूं, गन्ना, मक्का',
+            cropsLaterite: 'चाय, कॉफी, काजू, टैपिओका',
+            cropsRed: 'मूंगफली, मक्का, दालें, बाजरा',
+            cropsBlack: 'कपास, गन्ना, ज्वार, गेहूं',
+            advisorTitle: 'एआई फसल सलाहकार',
+            advisorIntro: 'वर्तमान पर्यावरणीय डेटा के आधार पर, हमारा सिस्टम उन फसलों की सिफारिश करता है जिनके बढ़ने की सबसे अधिक संभावना है। यह आपको लचीली किस्मों का चयन करने और अपनी उपज को अनुकूलित करने में मदद करता है।',
+            currentConditionsTitle: 'वर्तमान स्थितियां',
+            soilEcLabel: 'मृदा EC (μS/cm)',
+            waterTurbidityLabel: 'जल मैलापन',
+            airAqiLabel: 'वायु AQI',
+            recommendedCropsTitle: 'अनुशंसित फसलें',
+            cropCareTitle: 'फसल स्वास्थ्य और देखभाल',
+            cropCareIntro: 'स्वस्थ विकास सुनिश्चित करने के लिए विभिन्न फसलों के लिए सामान्य रोगों, उपचारों और देखभाल के बारे में विशिष्ट जानकारी प्राप्त करें।',
+            selectCropLabel: 'एक फसल चुनें:',
+            cropRice: 'चावल',
+            cropWheat: 'गेहूं',
+            cropSugarcane: 'गन्ना',
+            cropCotton: 'कपास',
+            cropCorn: 'मक्का',
+            cropGroundnut: 'मूंगफली',
+            cropBanana: 'केला',
+            cropCoconut: 'नारियल',
+            cropChilies: 'मिर्च',
+            cropLemon: 'नींबू',
+            cropVegetables: 'सब्जियां',
+            cropMango: 'आम',
+            idealSoilTitle: 'आदर्श मिट्टी का प्रकार:',
+            idealPhTitle: 'आदर्श pH रेंज:',
+            riceSoil: 'जलोढ़, चिकनी दोमट',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'रेतीली दोमट, चिकनी दोमट',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'जलोढ़, काली मिट्टी',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'काली मिट्टी',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'दोमट, रेतीली दोमट',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'रेतीली दोमट',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'जलोढ़, दोमट',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'रेतीली, लेटराइट',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'रेतीली दोमट, दोमट',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'रेतीली दोमट, दोमट',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'दोमट, रेतीली दोमट',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'जलोढ़, रेतीली दोमट',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 महीने',
+            wheatDuration: '4-5 महीने',
+            sugarcaneDuration: '10-18 महीने',
+            cottonDuration: '5-6 महीने',
+            cornDuration: '3-4 महीने',
+            groundnutDuration: '4-5 महीने',
+            bananaDuration: '9-12 महीने',
+            coconutDuration: '12+ महीने',
+            chiliesDuration: '4-6 महीने',
+            lemonDuration: '5-7 महीने',
+            vegetablesDuration: '3-4 महीने',
+            mangoDuration: '3-5 साल (फलन के लिए)',
+            riceDiseases: ['बैक्टीरियल ब्लाइट', 'ब्लास्ट', 'ब्राउन स्पॉट'],
+            riceRemedies: ['स्ट्रेप्टोमाइसिन, कॉपर यौगिक', 'ट्राइसाइक्लोजोल, एज़ोक्सिस्ट्रोबिन', 'मैंकोजेब'],
+            riceSprays: ['स्ट्रेप्टोमाइसिन (ब्लाइट के लिए)', 'फफूंदनाशक स्प्रे (ब्लास्ट के लिए)'],
+            wheatDiseases: ['रतुआ', 'पाउडरी फफूंदी', 'लूज स्मट'],
+            wheatRemedies: ['प्रोपीकोनाजोल, टेबुकोनाजोल', 'फफूंदनाशक मिश्रण', 'बीज उपचार'],
+            wheatSprays: ['प्रणालीगत फफूंदनाशक'],
+            sugarcaneDiseases: ['लाल सड़ांध', 'स्मट', 'विल्ट'],
+            sugarcaneRemedies: ['सेट्स का गर्म पानी उपचार', 'फफूंदनाशक अनुप्रयोग', 'प्रतिरोधी किस्में'],
+            sugarcaneSprays: ['मैंकोजेब'],
+            cottonDiseases: ['बॉल रॉट', 'बैक्टीरियल ब्लाइट', 'पत्ती घुमाव वायरस'],
+            cottonRemedies: ['कॉपर-आधारित फफूंदनाशक', 'स्ट्रेप्टोमाइसिन के साथ बीज उपचार', 'वेक्टर नियंत्रण के लिए कीटनाशक'],
+            cottonSprays: ['कॉपर-आधारित फफूंदनाशक'],
+            cornDiseases: ['डाउनी फफूंदी', 'रतुआ', 'दक्षिणी पत्ती झुलसा'],
+            cornRemedies: ['मेटालैक्सिल', 'एज़ोक्सिस्ट्रोबिन', 'फफूंदनाशक'],
+            cornSprays: ['फफूंदनाशक स्प्रे (डाउनी फफूंदी के लिए)', 'प्रोपीकोनाजोल स्प्रे (रतुआ के लिए)'],
+            groundnutDiseases: ['पत्ती धब्बा', 'रतुआ', 'कॉलर सड़ांध'],
+            groundnutRemedies: ['मैंकोजेब', 'हेक्साकोनाजोल', 'बीज उपचार'],
+            groundnutSprays: ['फफूंदनाशक स्प्रे (पत्ती धब्बा के लिए)', 'पर्ण फफूंदनाशक'],
+            bananaDiseases: ['पनामा रोग', 'सिगाटोका', 'गुच्छ शीर्ष वायरस'],
+            bananaRemedies: ['जैव-नियंत्रण एजेंट', 'प्रोपीकोनाजोल', 'वायरस-मुक्त रोपण सामग्री'],
+            bananaSprays: ['कॉपर फफूंदनाशक (सिगाटोका के लिए)', 'प्रणालीगत फफूंदनाशक'],
+            coconutDiseases: ['बड रॉट', 'रूट विल्ट'],
+            coconutRemedies: ['बोर्डो मिश्रण', 'ज्ञात नहीं (जटिल रोग)'],
+            coconutSprays: ['कॉपर ऑक्सीक्लोराइड (बड रॉट के लिए)'],
+            chiliesDiseases: ['एन्थ्रेक्नोज', 'पत्ती घुमाव', 'डंपिंग ऑफ'],
+            chiliesRemedies: ['कॉपर ऑक्सीक्लोराइड', 'इमिडाक्लोप्रिड', 'बीज उपचार'],
+            chiliesSprays: ['फफूंदनाशक स्प्रे', 'कीटनाशक स्प्रे'],
+            lemonDiseases: ['कैंकर', 'गमोसिस', 'ट्रिस्टेज़ा वायरस'],
+            lemonRemedies: ['कॉपर स्प्रे', 'फॉस्फोरस एसिड', 'प्रतिरोधी रूटस्टॉक'],
+            lemonSprays: ['कॉपर-आधारित स्प्रे', 'फफूंदनाशक'],
+            vegetablesDiseases: ['अर्ली ब्लाइट', 'जीवाणुजनित विल्ट', 'पाउडरी फफूंदी'],
+            vegetablesRemedies: ['मैंकोजेब', 'स्ट्रेप्टोमाइसिन', 'सल्फर धूल'],
+            vegetablesSprays: ['फफूंदनाशक स्प्रे (अर्ली ब्लाइट के लिए)', 'एंटीबायोटिक स्प्रे (जीवाणुजनित विल्ट के लिए)'],
+            mangoDiseases: ['एन्थ्रेक्नोज', 'पाउडरी फफूंदी', 'ब्लैक टिप'],
+            mangoRemedies: ['मैंकोजेब, कार्बेंडाजिम', 'सल्फर स्प्रे', 'बोरेक्स स्प्रे'],
+            mangoSprays: ['प्रणालीगत फफूंदनाशक'],
+            chatTitle: 'फार्मचैट एआई',
+            chatIntro: 'क्या आपके पास अपने डेटा, फसल रोगों, या सामान्य कृषि पद्धतियों के बारे में कोई सवाल है? त्वरित मार्गदर्शन और समर्थन के लिए हमारे एआई सहायक से पूछें। यह उपयोगी उत्तर प्रदान करने के लिए एक विशाल कृषि डेटाबेस पर प्रशिक्षित है।',
+            chatWelcome: "नमस्ते! मैं फार्मचैट एआई हूँ। मैं आज आपकी क्या मदद कर सकता हूँ? आप मुझसे फसल के सुझाव, अपने डेटा की व्याख्या, या कीट नियंत्रण के बारे में पूछ सकते हैं।",
+            chatPlaceholder: "अपना संदेश टाइप करें...",
+            chatSendBtn: "भेजें",
+            systemTitle: 'एग्रीसेंस सिस्टम के बारे में',
+            systemIntro: 'यह एप्लिकेशन किसानों को सशक्त बनाने के लिए डिज़ाइन किए गए एक पूर्ण पर्यावरण निगरानी समाधान का सॉफ्टवेयर घटक है। यहाँ बताया गया है कि सिस्टम खेत से स्क्रीन तक कैसे काम करता है।',
+            hardwareTitle: 'हार्डवेयर घटक',
+            hardwareIntro: 'आपके खेत में रखा एक भौतिक उपकरण सीधे पर्यावरण से डेटा एकत्र करने के लिए सेंसर का एक सूट रखता है।',
+            esp32Desc: 'डेटा को संसाधित करने और क्लाउड पर भेजने के लिए वाई-फाई के साथ एक माइक्रोकंट्रोलर।',
+            airSensorsBadge: 'वायु सेंसर',
+            airSensorsDesc: 'वायु गुणवत्ता सूचकांक (AQI) की गणना करने के लिए PM2.5, CO और अन्य गैसों को मापता है।',
+            waterSensorsBadge: 'जल सेंसर',
+            waterSensorsDesc: 'आपके सिंचाई स्रोत में pH, मैलापन और विद्युत चालकता को मापता है।',
+            soilSensorsBadge: 'मृदा सेंसर',
+            soilSensorsDesc: 'सीधे मिट्टी में नमी, pH और लवणता को मापता है।',
+            dataWorkflowTitle: 'डेटा वर्कफ़्लो',
+            dataWorkflowIntro: 'सेंसर से आपकी स्क्रीन तक डेटा की यात्रा एक सरल, मजबूत पथ का अनुसरण करती है।',
+            step1Title: '1. डेटा संग्रह',
+            step1Desc: 'हार्डवेयर इकाई पर लगे सेंसर लगातार पर्यावरणीय डेटा पढ़ते हैं।',
+            step2Title: '2. लोकल डिस्प्ले',
+            step2Desc: 'डिवाइस पर एक छोटी ओएलईडी स्क्रीन तत्काल रीडिंग और स्थिति अलर्ट दिखाती है।',
+            step3Title: '3. क्लाउड ट्रांसमिशन',
+            step3Desc: 'ESP32 वाई-फाई से जुड़ता है और डेटा को एक सुरक्षित क्लाउड डेटाबेस (जैसे, फायरबेस) पर भेजता है।',
+            step4Title: '4. वेब विज़ुअलाइज़ेशन',
+            step4Desc: 'यह वेब एप्लिकेशन क्लाउड से नवीनतम डेटा प्राप्त करता है और इसे आपके डैशबोर्ड पर वास्तविक समय में प्रदर्शित करता है।',
+            goodStatus: 'अच्छा',
+            moderateStatus: 'मध्यम',
+            poorStatus: 'खराब',
+            optimalStatus: 'इष्टतम',
+            suboptimalStatus: 'उप-इष्टतम',
+            idealStatus: 'आदर्श',
+            needsAttentionStatus: 'ध्यान देने की आवश्यकता',
+            cropNotFound: 'वर्तमान परिस्थितियाँ चुनौतीपूर्ण हैं। रोपण से पहले मिट्टी में संशोधन पर विचार करें।',
+            lettuceReason: 'निष्पक्ष पीएच और कम लवणता वाली मिट्टी में पनपता है।',
+            carrotsReason: 'अच्छी तरह से सूखा, निष्पक्ष मिट्टी पसंद करता है।',
+            potatoesReason: 'थोड़ी अम्लीय मिट्टी के प्रति सहनशील।',
+            blueberriesReason: 'अम्लीय मिट्टी की स्थिति पसंद करता है।',
+            barleyReason: 'खारी मिट्टी के प्रति अपनी सहनशीलता के लिए जाना जाता है।',
+            spinachReason: 'मृदा लवणता के प्रति मध्यम रूप से सहनशील।',
+            cornReason: 'विभिन्न प्रकार की स्थितियों के अनुकूल।',
+            chatResponse1: 'वर्तमान डेटा के आधार पर, मैं [CROP_LIST] लगाने की सलाह दूंगा। वे वर्तमान मिट्टी की स्थितियों के लिए अच्छी तरह से अनुकूल हैं।',
+            chatResponse2: "वर्तमान मिट्टी की परिस्थितियाँ चुनौतीपूर्ण लगती हैं। रोपण से पहले मिट्टी में संशोधन करना सबसे अच्छा हो सकता है।",
+            chatResponse3: "The current Air Quality Index (AQI) is [AQI_VALUE], which is considered '[AQI_STATUS]'. This means air pollution poses little or no risk to your crops.",
+            chatResponse4: "Your soil moisture is at [MOISTURE_VALUE]%, and the pH is [PH_VALUE]. This is currently in the ideal range for many common crops.",
+            chatResponse5: "Hello there! How can I assist with your farm today?",
+            chatResponse6: "I'm not sure how to answer that. I can help with questions about crop suggestions, pollution data, and general farming tips.",
+        },
+        te: {
+            appTitle: 'ఎగ్రిసెన్స్ మానిటర్',
+            appSubtitle: 'మీ పొలం యొక్క నిజ-సమయ పర్యావరణ డాష్‌బోర్డ్.',
+            languageLabel: 'భాష:',
+            navDashboard: 'డాష్‌బోర్డ్',
+            navGeoAdvisor: 'భౌగోళిక సలహాదారు',
+            navAdvisor: 'పంట సలహాదారు',
+            navCropCare: 'పంట ఆరోగ్యం మరియు సంరక్షణ',
+            navChatbot: 'ఫార్మ్‌చాట్ AI',
+            navSystem: 'సిస్టమ్ సమాచారం',
+            dashboardTitle: 'పర్యావరణ అవలోకనం',
+            dashboardIntro: 'ఈ డాష్‌బోర్డ్ మీ పంటలను ప్రభావితం చేసే ప్రధాన పర్యావరణ కారకాల యొక్క ప్రత్యక్ష స్నాప్‌షాట్‌ను అందిస్తుంది. మీ కనెక్ట్ చేయబడిన ఎగ్రిసెన్స్ పరికరం నుండి ప్రతి కొన్ని సెకన్లకు డేటా నవీకరించబడుతుంది, ఇది సకాలంలో నిర్ణయాలు తీసుకోవడానికి మీకు సహాయపడుతుంది.',
+            airQualityTitle: '💨 గాలి నాణ్యత',
+            statusLabel: 'స్థితి:',
+            waterQualityTitle: '💧 నీటి నాణ్యత',
+            soilHealthTitle: '🌱 నేల ఆరోగ్యం',
+            moistureLabel: 'తేమ',
+            airTrendTitle: 'PM2.5 ట్రెండ్ (గత 24 గంటలు)',
+            weatherTitle: '☀️ వాతావరణం',
+            weatherTemp: 'ఉష్ణోగ్రత',
+            weatherHumid: 'తేమ',
+            weatherSunny: 'ఎండ',
+            weatherPartlyCloudy: 'పాక్షికంగా మేఘావృతమైంది',
+            weatherRainy: 'వర్షం',
+            airQualityRange: 'మంచిది: 0-50, మధ్యస్థం: 51-100, పేలవమైనది: 101+',
+            waterPhRange: 'ఆదర్శ pH: 6.0 - 7.5',
+            soilMoistureRange: 'ఆదర్శ తేమ: 40% - 70%',
+            soilPhRange: 'ఆదర్శ pH: 6.0 - 7.5',
+            weatherMinMax: 'కనిష్ఠ/గరిష్ఠ:',
+            geoAdvisorTitle: 'భౌగోళిక సలహాదారు',
+            geoAdvisorIntro: 'వివిధ ప్రాంతాల కోసం నేల రకాలు మరియు పంటల సిఫార్సులను అన్వేషించండి. ఇది స్థాన-నిర్దిష్ట నేల డేటా ఆధారంగా మీ పంట ఎంపికలను ప్లాన్ చేయడానికి మీకు సహాయపడుతుంది.',
+            selectLocationLabel: 'స్థానాన్ని ఎంచుకోండి:',
+            soilTypeLabel: 'నేల రకం:',
+            soilDetailsLabel: 'వివరాలు:',
+            soilPhRangeLabel: 'ఆదర్శ pH పరిధి:',
+            suitableCropsLabel: 'అనుకూలమైన పంటలు:',
+            locationNorthernPlains: 'ఉత్తర మైదానాలు (భారతదేశం)',
+            locationCoastalRegion: 'తీర ప్రాంతం (భారతదేశం)',
+            locationRedSoil: 'ఎర్ర నేల ప్రాంతం (భారతదేశం)',
+            locationDeccanPlateau: 'దక్కన్ పీఠభూమి (భారతదేశం)',
+            soilAlluvial: 'మెరక నేల',
+            soilLaterite: 'లాటరైట్ నేల',
+            soilRed: 'ఎర్ర నేల',
+            soilBlack: 'నల్ల నేల',
+            soilAlluvialDetails: 'అధిక సారవంతమైన, పొటాష్ మరియు సున్నంతో సమృద్ధిగా ఉంటుంది. నదీ పరీవాహక ప్రాంతాలలో కనిపిస్తుంది. తీవ్రమైన వ్యవసాయానికి ఆదర్శం.',
+            soilLateriteDetails: 'ఇనుము మరియు అల్యూమినియం పుష్కలంగా ఉంటుంది. అధిక వర్షపాతం ఉన్న ప్రాంతాలలో కనిపిస్తుంది. తక్కువ సారవంతమైనది, కానీ కొన్ని పంటలకు మంచిది.',
+            soilRedDetails: 'ఇనుము కంటెంట్ కారణంగా ఎరుపు రంగులో ఉంటుంది. తక్కువ వర్షపాతం ఉన్న ప్రాంతాలలో కనిపిస్తుంది. పోరస్ మరియు వర్షాధార వ్యవసాయానికి అనుకూలం.',
+            soilBlackDetails: 'ముదురు రంగులో, బంకమట్టితో మరియు తేమను నిలుపుకుంటుంది. పత్తి మరియు చెరుకుకు ఆదర్శం.',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'వరి, గోధుమ, చెరుకు, మొక్కజొన్న',
+            cropsLaterite: 'టీ, కాఫీ, జీడిపప్పు, సాబుదాన',
+            cropsRed: 'వేరుశెనగ, మొక్కజొన్న, పప్పుధాన్యాలు, సజ్జలు',
+            cropsBlack: 'పత్తి, చెరుకు, జొన్న, గోధుమ',
+            advisorTitle: 'AI పంట సలహాదారు',
+            advisorIntro: 'ప్రస్తుత పర్యావరణ డేటా ఆధారంగా, మా సిస్టమ్ వృద్ధి చెందడానికి ఎక్కువగా అవకాశం ఉన్న పంటలను సిఫార్సు చేస్తుంది. ఇది మీరు స్థితిస్థాపక రకాలను ఎంచుకోవడానికి మరియు మీ దిగుబడిని ఆప్టిమైజ్ చేయడానికి సహాయపడుతుంది.',
+            currentConditionsTitle: 'ప్రస్తుత పరిస్థితులు',
+            soilEcLabel: 'నేల EC (μS/cm)',
+            waterTurbidityLabel: 'నీటి మలినం',
+            airAqiLabel: 'గాలి AQI',
+            recommendedCropsTitle: 'సిఫార్సు చేయబడిన పంటలు',
+            cropCareTitle: 'పంట ఆరోగ్యం మరియు సంరక్షణ',
+            cropCareIntro: 'ఆరోగ్యకరమైన వృద్ధిని నిర్ధారించడానికి వివిధ పంటల కోసం సాధారణ వ్యాధులు, చికిత్సలు మరియు సంరక్షణపై నిర్దిష్ట సమాచారాన్ని పొందండి.',
+            selectCropLabel: 'ఒక పంటను ఎంచుకోండి:',
+            cropRice: 'వరి',
+            cropWheat: 'గోధుమ',
+            cropSugarcane: 'చెరుకు',
+            cropCotton: 'పత్తి',
+            cropCorn: 'మొక్కజొన్న',
+            cropGroundnut: 'వేరుశెనగ',
+            cropBanana: 'అరటి',
+            cropCoconut: 'కొబ్బరి',
+            cropChilies: 'మిర్చి',
+            cropLemon: 'నిమ్మ',
+            cropVegetables: 'కూరగాయలు',
+            cropMango: 'మామిడి',
+            idealSoilTitle: 'ఆదర్శ నేల రకం:',
+            idealPhTitle: 'ఆదర్శ pH పరిధి:',
+            riceSoil: 'మెరక, బంక నేల',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'ఇసుక, బంక నేల',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'మెరక, నల్ల నేల',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'నల్ల నేల',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'మెరక, ఇసుక నేల',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'ఇసుక నేల',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'మెరక, బంక నేల',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'ఇసుక, లాటరైట్',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'ఇసుక, మెరక నేల',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'ఇసుక, మెరక నేల',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'మెరక, ఇసుక నేల',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'మెరక, ఇసుక నేల',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 నెలలు',
+            wheatDuration: '4-5 నెలలు',
+            sugarcaneDuration: '10-18 నెలలు',
+            cottonDuration: '5-6 నెలలు',
+            cornDuration: '3-4 నెలలు',
+            groundnutDuration: '4-5 నెలలు',
+            bananaDuration: '9-12 నెలలు',
+            coconutDuration: '12+ నెలలు',
+            chiliesDuration: '4-6 నెలలు',
+            lemonDuration: '5-7 నెలలు',
+            vegetablesDuration: '3-4 నెలలు',
+            mangoDuration: '3-5 సంవత్సరాలు (ఫలం కోసం)',
+            riceDiseases: ['బ్యాక్టీరియా బ్లైట్', 'బ్లాస్ట్', 'బ్రౌన్ స్పాట్'],
+            riceRemedies: ['స్ట్రెప్టోమైసిన్, రాగి సమ్మేళనాలు', 'ట్రైసైక్లోజోల్, అజోక్సీస్ట్రోబిన్', 'మాంకోజెబ్'],
+            riceSprays: ['స్ట్రెప్టోమైసిన్ (బ్లైట్ కోసం)', 'శిలీంద్ర సంహారిణి స్ప్రే (బ్లాస్ట్ కోసం)'],
+            wheatDiseases: ['తుప్పు', 'పావుడరీ ఫంగస్', 'వదులైన స్మట్'],
+            wheatRemedies: ['ప్రొపికోనజోల్, టెబ్యుకోనజోల్', 'శిలీంద్ర సంహారిణి మిశ్రమం', 'విత్తన చికిత్స'],
+            wheatSprays: ['సిస్టమిక్ శిలీంద్ర సంహారిణిలు'],
+            sugarcaneDiseases: ['ఎర్ర కుళ్ళు', 'స్మట్', 'వాడిపోవుట'],
+            sugarcaneRemedies: ['సెట్లకు వేడి నీటి చికిత్స', 'శిలీంద్ర సంహారిణి అప్లికేషన్', 'నిరోధక రకాలు'],
+            sugarcaneSprays: ['మాంకోజెబ్'],
+            cottonDiseases: ['బొల్ రాట్', 'బ్యాక్టీరియా బ్లైట్', 'ఆకు ముడత వైరస్'],
+            cottonRemedies: ['రాగి ఆధారిత శిలీంద్ర సంహారిణిలు', 'స్ట్రెప్టోమైసిన్‌తో విత్తన చికిత్స', 'వెక్టర్ నియంత్రణ కోసం కీటక సంహారిణి'],
+            cottonSprays: ['రాగి ఆధారిత శిలీంద్ర సంహారిణిలు'],
+            cornDiseases: ['డౌనీ ఫంగస్', 'తుప్పు', 'దక్షిణ ఆకు బ్లైట్'],
+            cornRemedies: ['మెటలాక్సిల్', 'అజోక్సీస్ట్రోబిన్', 'శిలీంద్ర సంహారిణిలు'],
+            cornSprays: ['శిలీంద్ర సంహారిణి స్ప్రే (డౌనీ ఫంగస్ కోసం)', 'ప్రొపికోనజోల్ స్ప్రే (తుప్పు కోసం)'],
+            groundnutDiseases: ['పత్తి మచ్చ', 'తుప్పు', 'కాలర్ రాట్'],
+            groundnutRemedies: ['మాంకోజెబ్', 'హెక్సాకోనజోల్', 'విత్తన చికిత్స'],
+            groundnutSprays: ['శిలీంద్ర సంహారిణి స్ప్రే (పత్తి మచ్చ కోసం)', 'ఆకులకు శిలీంద్ర సంహారిణి'],
+            bananaDiseases: ['పనామా వ్యాధి', 'సిగాటోక', 'బంచి టాప్ వైరస్'],
+            bananaRemedies: ['బయో-కంట్రోల్ ఏజెంట్లు', 'ప్రొపికోనజోల్', 'వైరస్-రహిత నాటడం పదార్థం'],
+            bananaSprays: ['రాగి శిలీంద్ర సంహారిణిలు (సిగాటోక కోసం)', 'సిస్టమిక్ శిలీంద్ర సంహారిణి'],
+            coconutDiseases: ['మొగ్గ తెగులు', 'వేరు వాడిపోవుట'],
+            coconutRemedies: ['బోర్డో మిశ్రమం', 'తెలియదు (సంక్లిష్ట వ్యాధి)'],
+            coconutSprays: ['రాగి ఆక్సీక్లోరైడ్ (మొగ్గ తెగులు కోసం)'],
+            chiliesDiseases: ['ఆంథ్రాక్నోస్', 'ఆకు ముడత', 'డ్యాంపింగ్ ఆఫ్'],
+            chiliesRemedies: ['రాగి ఆక్సీక్లోరైడ్', 'ఇమిడాక్లోప్రిడ్', 'విత్తన చికిత్స'],
+            chiliesSprays: ['శిలీంద్ర సంహారిణి స్ప్రే', 'కీటక సంహారిణి స్ప్రే'],
+            lemonDiseases: ['క్యాంకర్', 'గమ్మోసిస్', 'ట్రిస్టెజా వైరస్'],
+            lemonRemedies: ['రాగి స్ప్రేలు', 'ఫాస్ఫోరస్ యాసిడ్', 'నిరోధక రూట్‌స్టాక్'],
+            lemonSprays: ['రాగి ఆధారిత స్ప్రేలు', 'శిలీంద్ర సంహారిణిలు'],
+            vegetablesDiseases: ['అర్లీ బ్లైట్', 'బ్యాక్టీరియా విల్ట్', 'పావుడరీ ఫంగస్'],
+            vegetablesRemedies: ['మాంకోజెబ్', 'స్ట్రెప్టోమైసిన్', 'గంధకం ధూళి'],
+            vegetablesSprays: ['శిలీంద్ర సంహారిణి స్ప్రేలు (అర్లీ బ్లైట్ కోసం)', 'యాంటీబయాటిక్ స్ప్రేలు (బ్యాక్టీరియా విల్ట్ కోసం)'],
+            mangoDiseases: ['ఆంథ్రాక్నోస్', 'పావుడరీ ఫంగస్', 'బ్లాక్ టిప్'],
+            mangoRemedies: ['మాంకోజెబ్, కార్బెండజిమ్', 'సల్ఫర్ స్ప్రేలు', 'బోరాక్స్ స్ప్రే'],
+            mangoSprays: ['సిస్టమిక్ శిలీంద్ర సంహారిణిలు'],
+            chatTitle: 'ఫార్మ్‌చాట్ AI',
+            chatIntro: 'మీ డేటా, పంట వ్యాధులు లేదా సాధారణ వ్యవసాయ పద్ధతుల గురించి మీకు ఏమైనా ప్రశ్న ఉందా? తక్షణ మార్గదర్శకత్వం మరియు మద్దతు కోసం మా AI సహాయకుడిని అడగండి. ఇది సహాయక సమాధానాలను అందించడానికి విస్తారమైన వ్యవసాయ డేటాబేస్‌పై శిక్షణ పొందింది.',
+            chatWelcome: "నమస్కారం! నేను ఫార్మ్‌చాట్ AI. నేను ఈ రోజు మీకు ఎలా సహాయం చేయగలను? మీరు పంటల సూచనలు, మీ డేటాను అర్థం చేసుకోవడం లేదా తెగుళ్ళ నివారణ గురించి నన్ను అడగవచ్చు.",
+            chatPlaceholder: "మీ సందేశాన్ని టైప్ చేయండి...",
+            chatSendBtn: "పంపు",
+            systemTitle: 'ఎగ్రిసెన్స్ సిస్టమ్ గురించి',
+            systemIntro: 'ఈ అప్లికేషన్ అనేది రైతులను శక్తివంతం చేయడానికి రూపొందించబడిన పూర్తి పర్యావరణ పర్యవేక్షణ పరిష్కారం యొక్క సాఫ్ట్‌వేర్ భాగం. ఇక్కడ సిస్టమ్ పొలం నుండి స్క్రీన్ వరకు ఎలా పని చేస్తుందో ఒక విశ్లేషణ ఉంది.',
+            hardwareTitle: 'హార్డ్‌వేర్ భాగాలు',
+            hardwareIntro: 'మీ పొలంలో ఉంచిన ఒక భౌతిక పరికరంలో నేరుగా పర్యావరణం నుండి డేటాను సేకరించడానికి సెన్సార్ల సూట్ ఉంటుంది.',
+            esp32Desc: 'క్లౌడ్‌కు డేటాను ప్రాసెస్ చేయడానికి మరియు పంపడానికి Wi-Fiతో ఒక మైక్రోకంట్రోలర్.',
+            airSensorsBadge: 'గాలి సెన్సార్లు',
+            airSensorsDesc: 'వాయు నాణ్యత సూచిక (AQI)ని లెక్కించడానికి PM2.5, CO మరియు ఇతర వాయువులను కొలుస్తుంది.',
+            waterSensorsBadge: 'నీటి సెన్సార్లు',
+            waterSensorsDesc: 'మీ నీటిపారుదల మూలంలో pH, మలినం మరియు విద్యుత్ వాహకతను కొలుస్తుంది.',
+            soilSensorsBadge: 'నేల సెన్సార్లు',
+            soilSensorsDesc: 'నేరుగా నేలలో తేమ, pH మరియు లవణీయతను కొలుస్తుంది.',
+            dataWorkflowTitle: 'డేటా వర్క్‌ఫ్లో',
+            dataWorkflowIntro: 'సెంసార్ నుండి మీ స్క్రీన్‌కు డేటా ప్రయాణం ఒక సాధారణ, బలమైన మార్గాన్ని అనుసరిస్తుంది.',
+            step1Title: '1. డేటా సేకరణ',
+            step1Desc: 'హార్డ్‌వేర్ యూనిట్‌లో ఉన్న సెన్సార్లు నిరంతరం పర్యావరణ డేటాను చదువుతాయి।',
+            step2Title: '2. లోకల్ డిస్‌ప్లే',
+            step2Desc: 'పరికరంపై ఒక చిన్న OLED స్క్రీన్ తక్షణ రీడింగ్‌లు మరియు స్థితి హెచ్చరికలను చూపిస్తుంది.',
+            step3Title: '3. క్లౌడ్ ట్రాన్స్‌మిషన్',
+            step3Desc: 'ESP32 Wi-Fiకి కనెక్ట్ అవుతుంది మరియు డేటాను సురక్షితమైన క్లౌడ్ డేటాబేస్‌కు (ఉదా., ఫైర్‌బేస్) పంపుతుంది।',
+            step4Title: '4. వెబ్ విజువలైజేషన్',
+            step4Desc: 'ఈ వెబ్ అప్లికేషన్ క్లౌడ్ నుండి తాజా డేటాను పొందుతుంది మరియు మీ డాష్‌బోర్డ్‌లో నిజ-సమయ నవీకరణను చూపిస్తుంది।',
+            goodStatus: 'మంచిది',
+            moderateStatus: 'మితమైన',
+            poorStatus: 'పేలవమైన',
+            optimalStatus: 'ఆప్టిమల్',
+            suboptimalStatus: 'ఉప-ఆప్టిమల్',
+            idealStatus: 'ఆదర్శం',
+            needsAttentionStatus: 'శ్రద్ధ అవసరం',
+            cropNotFound: 'ప్రస్తుత పరిస్థితులు సవాలుతో కూడుకున్నవి. నాటడానికి ముందు నేల సవరణలను పరిగణించండి.',
+            lettuceReason: 'తక్కువ లవణీయత గల నేలల్లో మరియు తటస్థ pHలో వృద్ధి చెందుతుంది.',
+            carrotsReason: 'బాగా ఎండిన, తటస్థ నేలను ఇష్టపడుతుంది.',
+            potatoesReason: 'కొద్దిగా ఆమ్ల నేలలకు తట్టుకుంటుంది.',
+            blueberriesReason: 'ఆమ్ల నేల పరిస్థితులను ఇష్టపడుతుంది.',
+            barleyReason: 'లవణీయ నేలలకు దాని సహనానికి ప్రసిద్ధి చెందింది.',
+            spinachReason: 'నేల లవణీయతకు మితంగా తట్టుకుంటుంది.',
+            cornReason: 'విస్తృత శ్రేణి పరిస్థితులకు అనుకూలమైనది.',
+            chatResponse1: 'ప్రస్తుత డేటా ఆధారంగా, నేను [CROP_LIST] నాటమని సిఫార్సు చేస్తాను. అవి ప్రస్తుత నేల పరిస్థితులకు బాగా సరిపోతాయి.',
+            chatResponse2: "ప్రస్తుత నేల పరిస్థితులు సవాలుతో కూడుకున్నవిగా కనిపిస్తున్నాయి. నాటడానికి ముందు నేలను సవరించడం ఉత్తమం.",
+            chatResponse3: "ప్రస్తుత వాయు నాణ్యత సూచిక (AQI) [AQI_VALUE], ఇది 'మంచిది'గా పరిగణించబడుతుంది. దీని అర్థం గాలి కాలుష్యం మీ పంటలకు చాలా తక్కువ లేదా ఎటువంటి ప్రమాదాన్ని కలిగించదు.",
+            chatResponse4: "మీ నేల తేమ [MOISTURE_VALUE]%, మరియు pH [PH_VALUE] ఉంది. ఇది ప్రస్తుతం చాలా సాధారణ పంటలకు ఆదర్శవంతమైన పరిధిలో ఉంది.",
+            chatResponse5: "నమస్కారం! ఈ రోజు మీ పొలం విషయంలో నేను ఎలా సహాయం చేయగలను?",
+            chatResponse6: "నేను దీనికి ఎలా సమాధానం ఇవ్వాలో నాకు ఖచ్చితంగా తెలియదు. నేను పంటల సూచనలు, కాలుష్య డేటా మరియు సాధారణ వ్యవసాయ చిట్కాల గురించి ప్రశ్నలతో సహాయం చేయగలను。",
+        },
+        ta: {
+            appTitle: 'அக்ரிசென்ஸ் மானிட்டர்',
+            appSubtitle: 'உங்கள் பண்ணையின் நிகழ்நேர சுற்றுச்சூழல் டாஷ்போர்டு.',
+            languageLabel: 'மொழி:',
+            navDashboard: 'டாஷ்போர்டு',
+            navGeoAdvisor: 'புவி-ஆலோசகர்',
+            navAdvisor: 'பயிர் ஆலோசகர்',
+            navCropCare: 'பயிர் ஆரோக்கியம் மற்றும் பராமரிப்பு',
+            navChatbot: 'பார்ம்சாட் AI',
+            navSystem: 'அமைப்பு தகவல்',
+            dashboardTitle: 'சுற்றுச்சூழல் கண்ணோட்டம்',
+            dashboardIntro: 'இந்த டாஷ்போர்டு உங்கள் பயிர்களைப் பாதிக்கும் முக்கிய சுற்றுச்சூழல் காரணிகளின் நேரடிப் பதிவை வழங்குகிறது. உங்கள் இணைக்கப்பட்ட அக்ரிசென்ஸ் சாதனத்திலிருந்து ஒவ்வொரு சில நொடிக்கும் தரவு புதுப்பிக்கப்படுகிறது, இது சரியான நேரத்தில் முடிவுகளை எடுக்க உங்களுக்கு உதவுகிறது.',
+            airQualityTitle: '💨 காற்றுத் தரம்',
+            statusLabel: 'நிலை:',
+            waterQualityTitle: '💧 நீர் தரம்',
+            soilHealthTitle: '🌱 மண் ஆரோக்கியம்',
+            moistureLabel: 'ஈரப்பதம்',
+            airTrendTitle: 'PM2.5 போக்கு (கடந்த 24 மணிநேரம்)',
+            weatherTitle: '☀️ வானிலை',
+            weatherTemp: 'வெப்பநிலை',
+            weatherHumid: 'ஈரப்பதம்',
+            weatherSunny: 'வெயில்',
+            weatherPartlyCloudy: 'ஓரளவு மேகமூட்டமானது',
+            weatherRainy: 'மழை',
+            airQualityRange: 'நல்லது: 0-50, மிதமானது: 51-100, மோசமானது: 101+',
+            waterPhRange: 'சிறந்த pH: 6.0 - 7.5',
+            soilMoistureRange: 'சிறந்த ஈரப்பதம்: 40% - 70%',
+            soilPhRange: 'சிறந்த pH: 6.0 - 7.5',
+            weatherMinMax: 'குறைந்த/அதிகபட்சம்:',
+            geoAdvisorTitle: 'புவி-ஆலோசகர்',
+            geoAdvisorIntro: 'பல்வேறு பகுதிகளுக்கான மண் வகைகள் மற்றும் பயிர் பரிந்துரைகளை ஆராயுங்கள். இது இடம் சார்ந்த மண் தரவுகளின் அடிப்படையில் உங்கள் பயிர் தேர்வுகளை திட்டமிட உதவுகிறது.',
+            selectLocationLabel: 'இடத்தைத் தேர்ந்தெடுக்கவும்:',
+            soilTypeLabel: 'மண் வகை:',
+            soilDetailsLabel: 'விவரங்கள்:',
+            soilPhRangeLabel: 'சிறந்த pH வரம்பு:',
+            suitableCropsLabel: 'பொருத்தமான பயிர்கள்:',
+            locationNorthernPlains: 'வட சமவெளி (இந்தியா)',
+            locationCoastalRegion: 'கடலோரப் பகுதி (இந்தியா)',
+            locationRedSoil: 'செம்மண் பகுதி (இந்தியா)',
+            locationDeccanPlateau: 'தக்காண பீடபூமி (இந்தியா)',
+            soilAlluvial: 'வண்டல் மண்',
+            soilLaterite: 'சரளை மண்',
+            soilRed: 'செம்மண்',
+            soilBlack: 'கருமண்',
+            soilAlluvialDetails: 'மிகவும் வளமான, பொட்டாசியம் மற்றும் சுண்ணாம்புக் கலவை நிறைந்தது. நதிப்படுகைகளில் காணப்படுகிறது. தீவிர விவசாயத்திற்கு ஏற்றது.',
+            soilLateriteDetails: 'இரும்பு மற்றும் அலுமினியம் நிறைந்தது. அதிக மழை பெய்யும் பகுதிகளில் காணப்படுகிறது. வளமற்றது, ஆனால் சில பயிர்களுக்கு நல்லது.',
+            soilRedDetails: 'இரும்புச் சத்து காரணமாக சிவப்பு நிறம். குறைந்த மழை பெய்யும் பகுதிகளில் காணப்படுகிறது. வறண்ட விவசாயத்திற்கு ஏற்ற துளைகள் கொண்டது.',
+            soilBlackDetails: 'அடர் நிறம், களிமண் மற்றும் ஈரப்பதத்தை தக்கவைத்துக்கொள்ளும் தன்மை கொண்டது. பருத்தி மற்றும் கரும்புக்கு ஏற்றது.',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'அரிசி, கோதுமை, கரும்பு, சோளம்',
+            cropsLaterite: 'தேநீர், காபி, முந்திரி, மரவள்ளிக்கிழங்கு',
+            cropsRed: 'நிலக்கடலை, சோளம், பருப்பு வகைகள், சிறுதானியங்கள்',
+            cropsBlack: 'பருத்தி, கரும்பு, சோளம், கோதுமை',
+            advisorTitle: 'AI பயிர் ஆலோசகர்',
+            advisorIntro: 'தற்போதைய சுற்றுச்சூழல் தரவுகளின் அடிப்படையில், எங்கள் அமைப்பு செழித்து வளர அதிக வாய்ப்புள்ள பயிர்களைப் பரிந்துரைக்கிறது. இது நெகிழ்ச்சியான வகைகளைத் தேர்ந்தெடுக்கவும், உங்கள் விளைச்சலை மேம்படுத்தவும் உதவுகிறது.',
+            currentConditionsTitle: 'தற்போதைய நிலைமைகள்',
+            soilEcLabel: 'மண் EC (μS/cm)',
+            waterTurbidityLabel: 'நீரின் கலங்கள்',
+            airAqiLabel: 'காற்று AQI',
+            recommendedCropsTitle: 'பரிந்துரைக்கப்பட்ட பயிர்கள்',
+            cropCareTitle: 'பயிர் ஆரோக்கியம் மற்றும் பராமரிப்பு',
+            cropCareIntro: 'ஆரோக்கியமான வளர்ச்சியை உறுதிப்படுத்த பல்வேறு பயிர்களுக்கான பொதுவான நோய்கள், சிகிச்சைகள் மற்றும் பராமரிப்பு குறித்த குறிப்பிட்ட தகவலைப் பெறுங்கள்.',
+            selectCropLabel: 'ஒரு பயிரைத் தேர்ந்தெடுக்கவும்:',
+            cropRice: 'அரிசி',
+            cropWheat: 'கோதுமை',
+            cropSugarcane: 'கரும்பு',
+            cropCotton: 'பருத்தி',
+            cropCorn: 'சோளம்',
+            cropGroundnut: 'நிலக்கடலை',
+            cropBanana: 'வாழை',
+            cropCoconut: 'தேங்காய்',
+            cropChilies: 'மிளகாய்',
+            cropLemon: 'எலுமிச்சை',
+            cropVegetables: 'காய்கறிகள்',
+            cropMango: 'மாம்பழம்',
+            idealSoilTitle: 'சிறந்த மண் வகை:',
+            idealPhTitle: 'சிறந்த pH வரம்பு:',
+            riceSoil: 'வண்டல், களிமண் கலவை',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'மணல் கலவை, களிமண் கலவை',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'வண்டல், கருமண்',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'கருமண்',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'களிமண், மணல் கலவை',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'மணல் கலவை',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'வண்டல், களிமண்',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'மணல், சரளை',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'மணல் கலவை, களிமண்',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'மணல் கலவை, களிமண்',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'களிமண், மணல் கலவை',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'வண்டல், மணல் கலவை',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 மாதங்கள்',
+            wheatDuration: '4-5 மாதங்கள்',
+            sugarcaneDuration: '10-18 மாதங்கள்',
+            cottonDuration: '5-6 மாதங்கள்',
+            cornDuration: '3-4 மாதங்கள்',
+            groundnutDuration: '4-5 மாதங்கள்',
+            bananaDuration: '9-12 மாதங்கள்',
+            coconutDuration: '12+ மாதங்கள்',
+            chiliesDuration: '4-6 மாதங்கள்',
+            lemonDuration: '5-7 மாதங்கள்',
+            vegetablesDuration: '3-4 மாதங்கள்',
+            mangoDuration: '3-5 வருடங்கள் (காய்க்கத் தொடங்க)',
+            riceDiseases: ['பாக்டீரியா கருகல்', 'பருவப் புள்ளி நோய்', 'பழுப்பு புள்ளி'],
+            riceRemedies: ['ஸ்ட்ரெப்டோமைசின், செம்பு கலவைகள்', 'ட்ரைசைக்ளசோல், அசோக்சிஸ்ட்ரோபின்', 'மேன்கோசெப்'],
+            riceSprays: ['ஸ்ட்ரெப்டோமைசின் (கருகலுக்கு)', 'பூஞ்சைக்கொல்லி ஸ்ப்ரே (பருவப் புள்ளி நோய்க்கு)'],
+            wheatDiseases: ['துருநோய்', 'மாவுப்பூஞ்சை நோய்', 'தளர்வான தக்கை நோய்'],
+            wheatRemedies: ['புரோப்பிகோனசோல், டெபுகோனசோல்', 'பூஞ்சைக்கொல்லி கலவை', 'விதை சிகிச்சை'],
+            wheatSprays: ['முறையான பூஞ்சைக்கொல்லிகள்'],
+            sugarcaneDiseases: ['சிவப்பு அழுகல்', 'தக்கை நோய்', 'வாடல்'],
+            sugarcaneRemedies: ['செட்டுகளுக்கு சூடான நீர் சிகிச்சை', 'பூஞ்சைக்கொல்லி பயன்பாடு', 'நோய் எதிர்ப்பு சக்தி கொண்ட வகைகள்'],
+            sugarcaneSprays: ['மேன்கோசெப்'],
+            cottonDiseases: ['பருத்தி அழுகல்', 'பாக்டீரியா கருகல்', 'இலை சுருட்டு வைரஸ்'],
+            cottonRemedies: ['செம்பு சார்ந்த பூஞ்சைக்கொல்லிகள்', 'ஸ்ட்ரெப்டோமைசின் கொண்ட விதை சிகிச்சை', 'நோய்க்கடத்தி கட்டுப்பாடுக்கு பூச்சிக்கொல்லி'],
+            cottonSprays: ['செம்பு சார்ந்த பூஞ்சைக்கொல்லிகள்'],
+            cornDiseases: ['கீழ்மட்டை பூஞ்சணம்', 'துருநோய்', 'தென்னிந்திய இலை கருகல்'],
+            cornRemedies: ['மெட்டாலாக்சில்', 'அசோக்சிஸ்ட்ரோபின்', 'பூஞ்சைக்கொல்லிகள்'],
+            cornSprays: ['பூஞ்சைக்கொல்லி ஸ்ப்ரே (கீழ்மட்டை பூஞ்சணத்துக்கு)', 'புரோப்பிகோனசோல் ஸ்ப்ரே (துருநோய்க்கு)'],
+            groundnutDiseases: ['இலைப்புள்ளி நோய்', 'துருநோய்', 'கழுத்து அழுகல்'],
+            groundnutRemedies: ['மேன்கோசெப்', 'ஹெக்ஸாகோனசோல்', 'விதை சிகிச்சை'],
+            groundnutSprays: ['பூஞ்சைக்கொல்லி ஸ்ப்ரே (இலைப்புள்ளி நோய்க்கு)', 'இலை தெளிக்கும் பூஞ்சைக்கொல்லி'],
+            bananaDiseases: ['பனாமா நோய்', 'சிகடோகா', 'வாழை உச்சிகள் வைரஸ்'],
+            bananaRemedies: ['உயிரியல் கட்டுப்பாடு காரணிகள்', 'புரோப்பிகோனசோல்', 'வைரஸ் இல்லாத நடவுப் பொருள்'],
+            bananaSprays: ['செம்பு பூஞ்சைக்கொல்லிகள் (சிகடோகாவுக்கு)', 'முறையான பூஞ்சைக்கொல்லி'],
+            coconutDiseases: ['மொட்டு அழுகல்', 'வேர் வாடல்'],
+            coconutRemedies: ['போர்டோ கலவை', 'தெரியவில்லை (சிக்கலான நோய்)'],
+            coconutSprays: ['செம்பு ஆக்ஸிகுளோரைடு (மொட்டு அழுகலுக்கு)'],
+            chiliesDiseases: ['ஆந்த்ரக்னோஸ்', 'இலை சுருட்டு நோய்', 'தூர் அழுகல்'],
+            chiliesRemedies: ['செம்பு ஆக்ஸிகுளோரைடு', 'இமிடாக்ளோபிரிட்', 'விதை சிகிச்சை'],
+            chiliesSprays: ['பூஞ்சைக்கொல்லி ஸ்ப்ரே', 'பூச்சிக்கொல்லி ஸ்ப்ரே'],
+            lemonDiseases: ['கேன்சர்', 'கமோசிஸ்', 'ட்ரிஸ்டெசா வைரஸ்'],
+            lemonRemedies: ['செம்பு ஸ்ப்ரேக்கள்', 'பாஸ்பரஸ் அமிலம்', 'நோய் எதிர்ப்பு சக்தி கொண்ட ரூட்ஸ்டாக்'],
+            lemonSprays: ['செம்பு சார்ந்த ஸ்ப்ரேக்கள்', 'பூஞ்சைக்கொல்லிகள்'],
+            vegetablesDiseases: ['ஆரம்பகால கருகல்', 'பாக்டீரியா வாடல்', 'மாவுப்பூஞ்சை நோய்'],
+            vegetablesRemedies: ['மேன்கோசெப்', 'ஸ்ட்ரெப்டோமைசின்', 'கந்தகத் தூசு'],
+            vegetablesSprays: ['பூஞ்சைக்கொல்லி ஸ்ப்ரேக்கள் (ஆரம்பகால கருகலுக்கு)', 'நுண்ணுயிர்க்கொல்லி ஸ்ப்ரேக்கள் (பாக்டீரியா வாடலுக்கு)'],
+            mangoDiseases: ['ஆந்த்ரக்னோஸ்', 'மாவுப்பூஞ்சை நோய்', 'கறுப்பு முனை'],
+            mangoRemedies: ['மேன்கோசெப், கார்பெண்டசிம்', 'கந்தக ஸ்ப்ரேக்கள்', 'போராக்ஸ் ஸ்ப்ரே'],
+            mangoSprays: ['முறையான பூஞ்சைக்கொல்லிகள்'],
+            chatTitle: 'பார்ம்சாட் AI',
+            chatIntro: 'உங்கள் தரவு, பயிர் நோய்கள் அல்லது பொதுவான விவசாய நடைமுறைகள் பற்றி ஏதேனும் கேள்வி உள்ளதா? உடனடி வழிகாட்டுதல் மற்றும் ஆதரவுக்காக எங்கள் AI உதவியாளரிடம் கேளுங்கள். பயனுள்ள பதில்களை வழங்க இது ஒரு பெரிய விவசாய தரவுத்தளத்தில் பயிற்சி அளிக்கப்பட்டுள்ளது.',
+            chatWelcome: "வணக்கம்! நான் பார்ம்சாட் AI. நான் இன்று உங்களுக்கு எப்படி உதவ முடியும்? பயிர் பரிந்துரைகள், உங்கள் தரவை விளக்குதல் அல்லது பூச்சி கட்டுப்பாடு பற்றி நீங்கள் என்னிடம் கேட்கலாம்.",
+            chatPlaceholder: "உங்கள் செய்தியைத் தட்டச்சு செய்க...",
+            chatSendBtn: "அனுப்பு",
+            systemTitle: 'அக்ரிசென்ஸ் அமைப்பு பற்றி',
+            systemIntro: 'இந்த அப்ளிகேஷன் விவசாயிகளுக்கு அதிகாரம் அளிக்க வடிவமைக்கப்பட்ட ஒரு முழுமையான சுற்றுச்சூழல் கண்காணிப்பு தீர்வின் மென்பொருள் கூறு ஆகும். வயலில் இருந்து திரை வரை அமைப்பு எவ்வாறு செயல்படுகிறது என்பது பற்றிய ஒரு விளக்கம் இங்கே கொடுக்கப்பட்டுள்ளது.',
+            hardwareTitle: 'ஹார்டுவேர் கூறுகள்',
+            hardwareIntro: 'உங்கள் வயலில் வைக்கப்பட்டுள்ள ஒரு உடல் சாதனத்தில் சுற்றுச்சூழலிலிருந்து நேரடியாக தரவை சேகரிக்க சென்சார்களின் ஒரு தொகுப்பு உள்ளது.',
+            esp32Desc: 'தரவைச் செயலாக்கவும், கிளவுட்க்கு அனுப்பவும் Wi-Fi உடன் ஒரு மைக்ரோகண்ட்ரோலர்.',
+            airSensorsBadge: 'காற்று சென்சார்கள்',
+            airSensorsDesc: 'காற்றுத் தரக் குறியீட்டைக் (AQI) கணக்கிட PM2.5, CO மற்றும் பிற வாயுக்களை அளவிடுகிறது.',
+            waterSensorsBadge: 'நீர் சென்சார்கள்',
+            waterSensorsDesc: 'உங்கள் நீர்ப்பாசன மூலத்தில் pH, கலங்கள் மற்றும் மின் கடத்துத்திறன் ஆகியவற்றை அளவிடுகிறது.',
+            soilSensorsBadge: 'மண் சென்சார்கள்',
+            soilSensorsDesc: 'மண்ணில் நேரடியாக ஈரப்பதம், pH மற்றும் உப்புத்தன்மை ஆகியவற்றை அளவிடுகிறது.',
+            dataWorkflowTitle: 'தரவு பணிப்பாய்வு',
+            dataWorkflowIntro: 'சென்சாரில் இருந்து உங்கள் திரைக்கான தரவின் பயணம் ஒரு எளிய, உறுதியான பாதையைப் பின்பற்றுகிறது.',
+            step1Title: '1. தரவு சேகரிப்பு',
+            step1Desc: 'ஹார்டுவேர் அலகில் உள்ள சென்சார்கள் சுற்றுச்சூழல் தரவை தொடர்ந்து படிக்கின்றன.',
+            step2Title: '2. உள்ளூர் காட்சி',
+            step2Desc: 'சாதனத்தில் உள்ள ஒரு சிறிய OLED திரை உடனடி அளவீடுகளையும் நிலை எச்சரிக்கைகளையும் காட்டுகிறது.',
+            step3Title: '3. கிளவுட் பரிமாற்றம்',
+            step3Desc: 'ESP32 Wi-Fi உடன் இணைத்து தரவை ஒரு பாதுகாப்பான கிளவுட் தரவுத்தளத்திற்கு (எ.கா., Firebase) அனுப்புகிறது.',
+            step4Title: '4. வலை காட்சிப்படுத்தல்',
+            step4Desc: 'இந்த வலை பயன்பாடு கிளவுடிலிருந்து சமீபத்திய தரவைப் பெற்று, அதை உங்கள் டாஷ்போர்டில் நிகழ்நேரத்தில் காட்டுகிறது.',
+            goodStatus: 'நல்லது',
+            moderateStatus: 'மிதமானது',
+            poorStatus: 'மோசமானது',
+            optimalStatus: 'உகந்தது',
+            suboptimalStatus: 'சிறிதளவு உகந்தது',
+            idealStatus: 'சிறந்தது',
+            needsAttentionStatus: 'கவனம் தேவை',
+            cropNotFound: 'தற்போதைய நிலைமைகள் சவாலானவை. நடவு செய்வதற்கு முன் மண் திருத்தங்களை கருத்தில் கொள்ளுங்கள்.',
+            lettuceReason: 'நடுநிலை pH மற்றும் குறைந்த உப்புத்தன்மை கொண்ட மண்ணில் செழித்து வளரும்.',
+            carrotsReason: 'நன்கு வடிகட்டிய, நடுநிலை மண்ணை விரும்புகிறது.',
+            potatoesReason: 'சிறிது அமிலத்தன்மை கொண்ட மண்ணுக்கு சகிப்புத்தன்மை கொண்டது.',
+            blueberriesReason: 'அமில மண் நிலைமைகளை விரும்புகிறது.',
+            barleyReason: 'உப்பு மண் சகிப்புத்தன்மைக்கு பெயர் பெற்றது.',
+            spinachReason: 'மண் உப்புத்தன்மைக்கு மிதமான சகிப்புத்தன்மை கொண்டது.',
+            cornReason: 'பரந்த அளவிலான நிலைமைகளுக்கு ஏற்புடையது.',
+            chatResponse1: 'தற்போதைய தரவுகளின் அடிப்படையில், நான் [CROP_LIST] நடவு செய்ய பரிந்துரைக்கிறேன். அவை தற்போதைய மண் நிலைமைகளுக்கு மிகவும் பொருத்தமானவை.',
+            chatResponse2: "தற்போதைய மண் நிலைமைகள் சவாலானதாகத் தெரிகிறது. நடவு செய்வதற்கு முன் மண்ணைத் திருத்துவது சிறந்ததாக இருக்கலாம்.",
+            chatResponse3: "தற்போதைய காற்றுத் தரக் குறியீடு (AQI) [AQI_VALUE] ஆகும், இது 'நல்லது' என்று கருதப்படுகிறது. இதன் பொருள் காற்று மாசு உங்கள் பயிர்களுக்கு குறைந்த அல்லது எந்த ஆபத்தையும் ஏற்படுத்தாது.",
+            chatResponse4: "உங்கள் மண் ஈரப்பதம் [MOISTURE_VALUE]%, மற்றும் pH [PH_VALUE] ஆகும். இது தற்போது பல பொதுவான பயிர்களுக்கு சிறந்த வரம்பில் உள்ளது.",
+            chatResponse5: "வணக்கம்! இன்று உங்கள் பண்ணைக்கு நான் எப்படி உதவ முடியும்?",
+            chatResponse6: "அதற்கு எப்படி பதிலளிப்பது என்று எனக்குத் தெரியவில்லை. பயிர் பரிந்துரைகள், மாசு தரவு மற்றும் பொதுவான விவசாய குறிப்புகள் பற்றிய கேள்விகளுக்கு என்னால் உதவ முடியும்。",
+        },
+        kn: {
+            appTitle: 'ಅಗ್ರಿಪ್ರಿಡಿಕ್ಟ್ ಮಾನಿಟರ್',
+            appSubtitle: 'ನಿಮ್ಮ ಹೊಲದ ನೈಜ-ಸಮಯದ ಪರಿಸರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್.',
+            languageLabel: 'ಭಾಷೆ:',
+            navDashboard: 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
+            navGeoAdvisor: 'ಭೂ-ಸಲಹೆಗಾರ',
+            navAdvisor: 'ಬೆಳೆ ಸಲಹೆಗಾರ',
+            navCropCare: 'ಬೆಳೆ ಆರೋಗ್ಯ ಮತ್ತು ಆರೈಕೆ',
+            navChatbot: 'ಫಾರ್ಮ್‌ಚಾಟ್ AI',
+            navSystem: 'ವ್ಯವಸ್ಥೆಯ ಮಾಹಿತಿ',
+            dashboardTitle: 'ಪರಿಸರ ಅವಲೋಕನ',
+            dashboardIntro: 'ಈ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನಿಮ್ಮ ಬೆಳೆಗಳ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುವ ಪ್ರಮುಖ ಪರಿಸರ ಅಂಶಗಳ ಲೈವ್ ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ಅನ್ನು ಒದಗಿಸುತ್ತದೆ. ನಿಮ್ಮ ಸಂಪರ್ಕಿತ ಅಗ್ರಿಪ್ರಿಡಿಕ್ಟ್ ಸಾಧನದಿಂದ ಪ್ರತಿ ಕೆಲವು ಸೆಕೆಂಡಿಗೆ ಡೇಟಾವನ್ನು ನವೀಕರಿಸಲಾಗುತ್ತದೆ, ಇದು ಸಮಯೋಚಿತ ನಿರ್ಧಾರಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳಲು ನಿಮಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.',
+            airQualityTitle: '💨 ವಾಯು ಗುಣಮಟ್ಟ',
+            statusLabel: 'ಸ್ಥಿತಿ:',
+            waterQualityTitle: '💧 ನೀರಿನ ಗುಣಮಟ್ಟ',
+            soilHealthTitle: '🌱 ಮಣ್ಣಿನ ಆರೋಗ್ಯ',
+            moistureLabel: 'ತೇವಾಂಶ',
+            airTrendTitle: 'PM2.5 ಪ್ರವೃತ್ತಿ (ಕಳೆದ 24 ಗಂಟೆಗಳು)',
+            weatherTitle: '☀️ ಹವಾಮಾನ',
+            weatherTemp: 'ತಾಪಮಾನ',
+            weatherHumid: 'ಆರ್ದ್ರತೆ',
+            weatherSunny: 'ಬಿಸಿಲು',
+            weatherPartlyCloudy: 'ಭಾಗಶಃ ಮೋಡ ಕವಿದಿದೆ',
+            weatherRainy: 'ಮಳೆ',
+            airQualityRange: 'ಉತ್ತಮ: 0-50, ಮಧ್ಯಮ: 51-100, ಕಳಪೆ: 101+',
+            waterPhRange: 'ಆದರ್ಶ pH: 6.0 - 7.5',
+            soilMoistureRange: 'ಆದರ್ಶ ತೇವಾಂಶ: 40% - 70%',
+            soilPhRange: 'ಆದರ್ಶ pH: 6.0 - 7.5',
+            weatherMinMax: 'ಕನಿಷ್ಠ/ಗರಿಷ್ಠ:',
+            geoAdvisorTitle: 'ಭೂ-ಸಲಹೆಗಾರ',
+            geoAdvisorIntro: 'ವಿವಿಧ ಪ್ರದೇಶಗಳಿಗಾಗಿ ಮಣ್ಣಿನ ಪ್ರಕಾರ ಮತ್ತು ಬೆಳೆ ಶಿಫಾರಸುಗಳನ್ನು ಅನ್ವೇಷಿಸಿ. ಇದು ಸ್ಥಳ-ನಿರ್ದಿಷ್ಟ ಮಣ್ಣಿನ ಡೇಟಾದ ಆಧಾರದ ಮೇಲೆ ನಿಮ್ಮ ಬೆಳೆ ಆಯ್ಕೆಗಳನ್ನು ಯೋಜಿಸಲು ನಿಮಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.',
+            selectLocationLabel: 'ಸ್ಥಳವನ್ನು ಆಯ್ಕೆಮಾಡಿ:',
+            soilTypeLabel: 'ಮಣ್ಣಿನ ಪ್ರಕಾರ:',
+            soilDetailsLabel: 'ವಿವರಗಳು:',
+            soilPhRangeLabel: 'ಆದರ್ಶ pH ಶ್ರೇಣಿ:',
+            suitableCropsLabel: 'ಸೂಕ್ತ ಬೆಳೆಗಳು:',
+            locationNorthernPlains: 'ಉತ್ತರ ಬಯಲು ಪ್ರದೇಶಗಳು (ಭಾರತ)',
+            locationCoastalRegion: 'ಕರಾವಳಿ ಪ್ರದೇಶ (ಭಾರತ)',
+            locationRedSoil: 'ಕೆಂಪು ಮಣ್ಣಿನ ಪ್ರದೇಶ (ಭಾರತ)',
+            locationDeccanPlateau: 'ದಖ್ಖನ್ ಪ್ರಸ್ಥಭೂಮಿ (ಭಾರತ)',
+            soilAlluvial: 'ಮೆಕ್ಕಲು ಮಣ್ಣು',
+            soilLaterite: 'ಲ್ಯಾಟರೈಟ್ ಮಣ್ಣು',
+            soilRed: 'ಕೆಂಪು ಮಣ್ಣು',
+            soilBlack: 'ಕಪ್ಪು ಮಣ್ಣು',
+            soilAlluvialDetails: 'ಅತ್ಯಂತ ಫಲವತ್ತಾದ, ಪೊಟ್ಯಾಷ್ ಮತ್ತು ಸುಣ್ಣದಿಂದ ಸಮೃದ್ಧವಾಗಿದೆ. ನದಿ ಪಾತ್ರಗಳಲ್ಲಿ ಕಂಡುಬರುತ್ತದೆ. ತೀವ್ರ ಕೃಷಿಗೆ ಸೂಕ್ತ.',
+            soilLateriteDetails: 'ಕಬ್ಬಿಣ ಮತ್ತು ಅಲ್ಯೂಮಿನಿಯಂನಲ್ಲಿ ಸಮೃದ್ಧವಾಗಿದೆ. ಹೆಚ್ಚು ಮಳೆ ಬೀಳುವ ಪ್ರದೇಶಗಳಲ್ಲಿ ಕಂಡುಬರುತ್ತದೆ. ಕಡಿಮೆ ಫಲವತ್ತಾದ, ಆದರೆ ಕೆಲವು ಬೆಳೆಗಳಿಗೆ ಉತ್ತಮ.',
+            soilRedDetails: 'ಕಬ್ಬಿಣದ ಅಂಶದಿಂದಾಗಿ ಕೆಂಪು ಬಣ್ಣ. ಕಡಿಮೆ ಮಳೆ ಬೀಳುವ ಪ್ರದೇಶಗಳಲ್ಲಿ ಕಂಡುಬರುತ್ತದೆ. ರಂಧ್ರಯುಕ್ತ ಮತ್ತು ನೀರಾವರಿ ಇಲ್ಲದ ಕೃಷಿಗೆ ಸೂಕ್ತ.',
+            soilBlackDetails: 'ಗಾಢ ಬಣ್ಣದ, ಜೇಡಿಮಣ್ಣು ಮತ್ತು ತೇವಾಂಶ ಉಳಿಸಿಕೊಳ್ಳುವಿಕೆ. ಹತ್ತಿ ಮತ್ತು ಕಬ್ಬಿಗೆ ಸೂಕ್ತ.',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'ಅಕ್ಕಿ, ಗೋಧಿ, ಕಬ್ಬು, ಜೋಳ',
+            cropsLaterite: 'ಟೀ, ಕಾಫಿ, ಗೋಡಂಬಿ, ತಪಿಯೋಕ',
+            cropsRed: 'ಕಡಲೆಕಾಯಿ, ಜೋಳ, ಬೇಳೆಕಾಳುಗಳು, ಸಿರಿಧಾನ್ಯಗಳು',
+            cropsBlack: 'ಹತ್ತಿ, ಕಬ್ಬು, ಜೋಳ, ಗೋಧಿ',
+            advisorTitle: 'AI ಬೆಳೆ ಸಲಹೆಗಾರ',
+            advisorIntro: 'ಪ್ರಸ್ತುತ ಪರಿಸರ ಡೇಟಾದ ಆಧಾರದ ಮೇಲೆ, ನಮ್ಮ ವ್ಯವಸ್ಥೆಯು ಬೆಳೆಯಲು ಹೆಚ್ಚು ಸಾಧ್ಯತೆಯಿರುವ ಬೆಳೆಗಳನ್ನು ಶಿಫಾರಸು ಮಾಡುತ್ತದೆ. ಇದು ಸ್ಥಿತಿಸ್ಥಾಪಕ ಪ್ರಭೇದಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಮತ್ತು ನಿಮ್ಮ ಇಳುವರಿಯನ್ನು ಉತ್ತಮಗೊಳಿಸಲು ನಿಮಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.',
+            currentConditionsTitle: 'ಪ್ರಸ್ತುತ ಪರಿಸ್ಥಿತಿಗಳು',
+            soilEcLabel: 'ಮಣ್ಣಿನ EC (μS/cm)',
+            waterTurbidityLabel: 'ನೀರಿನ ಕಲುಷಿತತೆ',
+            airAqiLabel: 'ವಾಯು AQI',
+            recommendedCropsTitle: 'ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆಗಳು',
+            cropCareTitle: 'ಬೆಳೆ ಆರೋಗ್ಯ ಮತ್ತು ಆರೈಕೆ',
+            cropCareIntro: 'ಆರೋಗ್ಯಕರ ಬೆಳವಣಿಗೆಯನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಲು ವಿವಿಧ ಬೆಳೆಗಳಿಗೆ ಸಾಮಾನ್ಯ ರೋಗಗಳು, ಚಿಕಿತ್ಸೆಗಳು ಮತ್ತು ಆರೈಕೆಯ ಬಗ್ಗೆ ನಿರ್ದಿಷ್ಟ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯಿರಿ.',
+            selectCropLabel: 'ಒಂದು ಬೆಳೆ ಆಯ್ಕೆಮಾಡಿ:',
+            cropRice: 'ಅಕ್ಕಿ',
+            cropWheat: 'ಗೋಧಿ',
+            cropSugarcane: 'ಕಬ್ಬು',
+            cropCotton: 'ಹತ್ತಿ',
+            cropCorn: 'ಜೋಳ',
+            cropGroundnut: 'ಕಡಲೆಕಾಯಿ',
+            cropBanana: 'ಬಾಳೆಹಣ್ಣು',
+            cropCoconut: 'ತೆಂಗಿನಕಾಯಿ',
+            cropChilies: 'ಮೆಣಸಿನಕಾಯಿ',
+            cropLemon: 'ನಿಂಬೆ',
+            cropVegetables: 'ತರಕಾರಿಗಳು',
+            cropMango: 'ಮಾವು',
+            idealSoilTitle: 'ಆದರ್ಶ ಮಣ್ಣಿನ ಪ್ರಕಾರ:',
+            idealPhTitle: 'ಆದರ್ಶ pH ಶ್ರೇಣಿ:',
+            riceSoil: 'ಮೆಕ್ಕಲು, ಜೇಡಿಮಣ್ಣು',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'ಮರಳು ಮಿಶ್ರಿತ, ಜೇಡಿಮಣ್ಣು',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'ಮೆಕ್ಕಲು, ಕಪ್ಪು ಮಣ್ಣು',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'ಕಪ್ಪು ಮಣ್ಣು',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'ಜೇಡಿಮಣ್ಣು, ಮರಳು ಮಿಶ್ರಿತ',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'ಮರಳು ಮಿಶ್ರಿತ',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'ಮೆಕ್ಕಲು, ಜೇಡಿಮಣ್ಣು',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'ಮರಳು, ಲ್ಯಾಟರೈಟ್',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'ಮರಳು ಮಿಶ್ರಿತ, ಜೇಡಿಮಣ್ಣು',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'ಮರಳು ಮಿಶ್ರಿತ, ಜೇಡಿಮಣ್ಣು',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'ಜೇಡಿಮಣ್ಣು, ಮರಳು ಮಿಶ್ರಿತ',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'ಮೆಕ್ಕಲು, ಮರಳು ಮಿಶ್ರಿತ',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 ತಿಂಗಳುಗಳು',
+            wheatDuration: '4-5 ತಿಂಗಳುಗಳು',
+            sugarcaneDuration: '10-18 ತಿಂಗಳುಗಳು',
+            cottonDuration: '5-6 ತಿಂಗಳುಗಳು',
+            cornDuration: '3-4 ತಿಂಗಳುಗಳು',
+            groundnutDuration: '4-5 ತಿಂಗಳುಗಳು',
+            bananaDuration: '9-12 ತಿಂಗಳುಗಳು',
+            coconutDuration: '12+ ತಿಂಗಳುಗಳು',
+            chiliesDuration: '4-6 ತಿಂಗಳುಗಳು',
+            lemonDuration: '5-7 ತಿಂಗಳುಗಳು',
+            vegetablesDuration: '3-4 ತಿಂಗಳುಗಳು',
+            mangoDuration: '3-5 ವರ್ಷಗಳು (ಹಣ್ಣು ಬಿಡಲು)',
+            riceDiseases: ['ಬ್ಯಾಕ್ಟೀರಿಯಲ್ ಬ್ಲೈಟ್', 'ಬ್ಲಾಸ್ಟ್', 'ಕಂದು ಚುಕ್ಕೆ'],
+            riceRemedies: ['ಸ್ಟ್ರೆಪ್ಟೋಮೈಸಿನ್, ತಾಮ್ರದ ಸಂಯುಕ್ತಗಳು', 'ಟ್ರೈಸೈಕ್ಲಾಜೋಲ್, ಅಜಾಕ್ಸಿಸ್ಟ್ರೋಬಿನ್', 'ಮ್ಯಾಂಕೋಜೆಬ್'],
+            riceSprays: ['ಸ್ಟ್ರೆಪ್ಟೋಮೈಸಿನ್ (ಬ್ಲೈಟ್‌ಗಾಗಿ)', 'ಶಿಲೀಂಧ್ರನಾಶಕ ಸ್ಪ್ರೇ (ಬ್ಲಾಸ್ಟ್‌ಗಾಗಿ)'],
+            wheatDiseases: ['ತುಕ್ಕು', 'ಪೌಡರಿ ಶಿಲೀಂಧ್ರ', 'ಲೂಸ್ ಸ್ಮಟ್'],
+            wheatRemedies: ['ಪ್ರೋಪಿಕೋನಜೋಲ್, ಟೆಬುಕೋನಜೋಲ್', 'ಶಿಲೀಂಧ್ರನಾಶಕ ಮಿಶ್ರಣ', 'ಬೀಜ ಚಿಕಿತ್ಸೆ'],
+            wheatSprays: ['ವ್ಯವಸ್ಥಿತ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು'],
+            sugarcaneDiseases: ['ಕೆಂಪು ಕೊಳೆತ', 'ರೋಗ', 'ವಾಡಿಹೋಗುವಿಕೆ'],
+            sugarcaneRemedies: ['ಸೆಟ್‌ಗಳ ಬಿಸಿನೀರಿನ ಚಿಕಿತ್ಸೆ', 'ಶಿಲೀಂಧ್ರನಾಶಕ ಬಳಕೆ', 'ನಿರೋಧಕ ವಿಧಗಳು'],
+            sugarcaneSprays: ['ಮ್ಯಾಂಕೋಜೆಬ್'],
+            cottonDiseases: ['ಬೋಲ್ ಕೊಳೆತ', 'ಬ್ಯಾಕ್ಟೀರಿಯಲ್ ಬ್ಲೈಟ್', 'ಎಲೆ ಸುರುಳಿ ವೈರಸ್'],
+            cottonRemedies: ['ತಾಮ್ರ-ಆಧಾರಿತ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು', 'ಸ್ಟ್ರೆಪ್ಟೋಮೈಸಿನ್‌ನೊಂದಿಗೆ ಬೀಜ ಚಿಕಿತ್ಸೆ', 'ವೆಕ್ಟರ್ ನಿಯಂತ್ರಣಕ್ಕೆ ಕೀಟನಾಶಕ'],
+            cottonSprays: ['ತಾಮ್ರ-ಆಧಾರಿತ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು'],
+            cornDiseases: ['ಡೌನಿ ಶಿಲೀಂಧ್ರ', 'ತುಕ್ಕು', 'ದಕ್ಷಿಣ ಎಲೆ ಬ್ಲೈಟ್'],
+            cornRemedies: ['ಮೆಟಲಾಕ್ಸಿಲ್', 'ಅಜಾಕ್ಸಿಸ್ಟ್ರೋಬಿನ್', 'ಶಿಲೀಂಧ್ರನಾಶಕಗಳು'],
+            cornSprays: ['ಶಿಲೀಂಧ್ರನಾಶಕ ಸ್ಪ್ರೇ (ಡೌನಿ ಶಿಲೀಂಧ್ರಕ್ಕಾಗಿ)', 'ಪ್ರೋಪಿಕೋನಜೋಲ್ ಸ್ಪ್ರೇ (ತುಕ್ಕುಗಾಗಿ)'],
+            groundnutDiseases: ['ಎಲೆ ಚುಕ್ಕೆ ರೋಗ', 'ತುಕ್ಕು', 'ಕಾಲರ್ ಕೊಳೆತ'],
+            groundnutRemedies: ['ಮ್ಯಾಂಕೋಜೆಬ್', 'ಹೆಕ್ಸಾಕೋನಜೋಲ್', 'ಬೀಜ ಚಿಕಿತ್ಸೆ'],
+            groundnutSprays: ['ಶಿಲೀಂಧ್ರನಾಶಕ ಸ್ಪ್ರೇ (ಎಲೆ ಚುಕ್ಕೆ ರೋಗಕ್ಕಾಗಿ)', 'ಪರ್ಣ ಶಿಲೀಂಧ್ರನಾಶಕ'],
+            bananaDiseases: ['ಪನಾಮ ರೋಗ', 'ಸಿಗಾಟೋಕ', 'ಬಂಚಿ ಟಾಪ್ ವೈರಸ್'],
+            bananaRemedies: ['ಜೈವಿಕ ನಿಯಂತ್ರಣ ಏಜೆಂಟ್‌ಗಳು', 'ಪ್ರೋಪಿಕೋನಜೋಲ್', 'ವೈರಸ್-ಮುಕ್ತ ನೆಡುವ ವಸ್ತು'],
+            bananaSprays: ['ತಾಮ್ರ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು (ಸಿಗಾಟೋಕಗಾಗಿ)', 'ವ್ಯವಸ್ಥಿತ ಶಿಲೀಂಧ್ರನಾಶಕ'],
+            coconutDiseases: ['ಮೊಗ್ಗು ಕೊಳೆತ', 'ಬೇರು ಸೊರಗು ರೋಗ'],
+            coconutRemedies: ['ಬೋರ್ಡೊ ಮಿಶ್ರಣ', 'ತಿಳಿದಿಲ್ಲ (ಸಂಕೀರ್ಣ ರೋಗ)'],
+            coconutSprays: ['ತಾಮ್ರ ಆಕ್ಸಿಕ್ಲೋರೈಡ್ (ಮೊಗ್ಗು ಕೊಳೆತಕ್ಕಾಗಿ)'],
+            chiliesDiseases: ['ಆಂಥ್ರಾಕ್ನೋಸ್', 'ಎಲೆ ಸುರುಳಿ ರೋಗ', 'ತೇವದಿಂದ ಸಾಯುವಿಕೆ'],
+            chiliesRemedies: ['ತಾಮ್ರ ಆಕ್ಸಿಕ್ಲೋರೈಡ್', 'ಇಮಿಡಾಕ್ಲೋಪ್ರಿಡ್', 'ಬೀಜ ಚಿಕಿತ್ಸೆ'],
+            chiliesSprays: ['ಶಿಲೀಂಧ್ರನಾಶಕ ಸ್ಪ್ರೇ', 'ಕೀಟನಾಶಕ ಸ್ಪ್ರೇ'],
+            lemonDiseases: ['ಕ್ಯಾಂಕರ್', 'ಗಮ್ಮೋಸಿಸ್', 'ಟ್ರಿಸ್ಟೆಜಾ ವೈರಸ್'],
+            lemonRemedies: ['ತಾಮ್ರದ ಸ್ಪ್ರೇಗಳು', 'ಫಾಸ್ಫರಸ್ ಆಮ್ಲ', 'ನಿರೋಧಕ ರೂಟ್ಸ್ಟಾಕ್'],
+            lemonSprays: ['ತಾಮ್ರ-ಆಧಾರಿತ ಸ್ಪ್ರೇಗಳು', 'ಶಿಲೀಂಧ್ರನಾಶಕಗಳು'],
+            vegetablesDiseases: ['ಆರಂಭಿಕ ಬ್ಲೈಟ್', 'ಬ್ಯಾಕ್ಟೀರಿಯಾ ವಿಲ್ಟ್', 'ಪೌಡರಿ ಶಿಲೀಂಧ್ರ'],
+            vegetablesRemedies: ['ಮ್ಯಾಂಕೋಜೆಬ್', 'ಸ್ಟ್ರೆಪ್ಟೋಮೈಸಿನ್', 'ಗಂಧಕದ ಧೂಳು'],
+            vegetablesSprays: ['ಶಿಲೀಂಧ್ರನಾಶಕ ಸ್ಪ್ರೇಗಳು (ಆರಂಭಿಕ ಬ್ಲೈಟ್‌ಗಾಗಿ)', 'ಪ್ರತಿಜೀವಕ ಸ್ಪ್ರೇಗಳು (ಬ್ಯಾಕ್ಟೀರಿಯಾ ವಿಲ್ಟ್‌ಗಾಗಿ)'],
+            mangoDiseases: ['ಆಂಥ್ರಾಕ್ನೋಸ್', 'ಪೌಡರಿ ಶಿಲೀಂಧ್ರ', 'ಕಪ್ಪು ತುದಿ'],
+            mangoRemedies: ['ಮ್ಯಾಂಕೋಜೆಬ್, ಕಾರ್ಬೆಂಡಾಜಿಮ್', 'ಗಂಧಕ ಸ್ಪ್ರೇಗಳು', 'ಬೊರಾಕ್ಸ್ ಸ್ಪ್ರೇ'],
+            mangoSprays: ['ವ್ಯವಸ್ಥಿತ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು'],
+            chatTitle: 'ಫಾರ್ಮ್‌ಚಾಟ್ AI',
+            chatIntro: 'ನಿಮ್ಮ ಡೇಟಾ, ಬೆಳೆ ರೋಗಗಳು ಅಥವಾ ಸಾಮಾನ್ಯ ಕೃಷಿ ಪದ್ಧತಿಗಳ ಬಗ್ಗೆ ನಿಮಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಇದೆಯೇ? ತ್ವರಿತ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಬೆಂಬಲಕ್ಕಾಗಿ ನಮ್ಮ AI ಸಹಾಯಕರನ್ನು ಕೇಳಿ. ಉಪಯುಕ್ತ ಉತ್ತರಗಳನ್ನು ಒದಗಿಸಲು ಇದನ್ನು ವಿಶಾಲವಾದ ಕೃಷಿ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ತರಬೇತಿ ನೀಡಲಾಗಿದೆ।',
+            chatWelcome: "ನಮಸ್ಕಾರ! ನಾನು ಫಾರ್ಮ್‌ಚಾಟ್ AI. ನಾನು ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು? ನೀವು ಬೆಳೆ ಸಲಹೆಗಳು, ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಅರ್ಥೈಸಿಕೊಳ್ಳುವುದು ಅಥವಾ ಕೀಟ ನಿಯಂತ್ರಣದ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಬಹುದು.",
+            chatPlaceholder: "ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ...",
+            chatSendBtn: "ಕಳುಹಿಸು",
+            systemTitle: 'ಅಗ್ರಿಪ್ರಿಡಿಕ್ಟ್ ವ್ಯವಸ್ಥೆಯ ಬಗ್ಗೆ',
+            systemIntro: 'ಈ ಅಪ್ಲಿಕೇಶನ್ ರೈತರನ್ನು ಸಬಲೀಕರಣಗೊಳಿಸಲು ವಿನ್ಯಾಸಗೊಳಿಸಲಾದ ಸಂಪೂರ್ಣ ಪರಿಸರ ಮಾನಿಟರಿಂಗ್ ಪರಿಹಾರದ ಸಾಫ್ಟ್‌ವೇರ್ ಘಟಕವಾಗಿದೆ. ಇಲ್ಲಿ ವ್ಯವಸ್ಥೆಯು ಹೊಲದಿಂದ ಪರದೆಗೆ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ ಎಂಬುದರ ಕುರಿತು ಒಂದು ವಿಶ್ಲೇಷಣೆ ಇದೆ.',
+            hardwareTitle: 'ಹಾರ್ಡ್‌ವೇರ್ ಘಟಕಗಳು',
+            hardwareIntro: 'ನಿಮ್ಮ ಹೊಲದಲ್ಲಿ ಇರಿಸಲಾದ ಭೌತಿಕ ಸಾಧನವು ಪರಿಸರದಿಂದ ನೇರವಾಗಿ ಡೇಟಾವನ್ನು ಸಂಗ್ರಹಿಸಲು ಸಂವೇದಕಗಳ ಸೂಟ್ ಅನ್ನು ಹೊಂದಿರುತ್ತದೆ.',
+            esp32Desc: 'ಡೇಟಾವನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲು ಮತ್ತು ಕ್ಲೌಡ್‌ಗೆ ಕಳುಹಿಸಲು ವೈ-ಫೈ ಹೊಂದಿರುವ ಮೈಕ್ರೊಕಂಟ್ರೋಲರ್.',
+            airSensorsBadge: 'ವಾಯು ಸಂವೇದಕಗಳು',
+            airSensorsDesc: 'ವಾಯು ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕವನ್ನು (AQI) ಲೆಕ್ಕಾಚಾರ ಮಾಡಲು PM2.5, CO ಮತ್ತು ಇತರ ಅನಿಲಗಳನ್ನು ಅಳೆಯುತ್ತದೆ.',
+            waterSensorsBadge: 'ನೀರಿನ ಸಂವೇದಕಗಳು',
+            waterSensorsDesc: 'ನಿಮ್ಮ ನೀರಾವರಿ ಮೂಲದಲ್ಲಿ pH, ಕಲುಷಿತತೆ ಮತ್ತು ವಿದ್ಯುತ್ ವಾಹಕತೆಯನ್ನು ಅಳೆಯುತ್ತದೆ.',
+            soilSensorsBadge: 'ಮಣ್ಣಿನ ಸಂವೇದಕಗಳು',
+            soilSensorsDesc: 'ಮಣ್ಣಿನಲ್ಲಿ ನೇರವಾಗಿ ತೇವಾಂಶ, pH ಮತ್ತು ಲವಣಾಂಶವನ್ನು ಅಳೆಯುತ್ತದೆ.',
+            dataWorkflowTitle: 'ಡೇಟಾ ವರ್ಕ್‌ಫ್ಲೋ',
+            dataWorkflowIntro: 'ಸಂವೇದಕದಿಂದ ನಿಮ್ಮ ಪರದೆಗೆ ಡೇಟಾದ ಪ್ರಯಾಣವು ಒಂದು ಸರಳ, ದೃಢವಾದ ಮಾರ್ಗವನ್ನು ಅನುಸರಿಸುತ್ತದೆ.',
+            step1Title: '1. ಡೇಟಾ ಸಂಗ್ರಹಣೆ',
+            step1Desc: 'ಹಾರ್ಡ್‌ವೇರ್ ಘಟಕದಲ್ಲಿರುವ ಸಂವೇದಕಗಳು ನಿರಂತರವಾಗಿ ಪರಿಸರ ಡೇಟಾವನ್ನು ಓದುತ್ತವೆ.',
+            step2Title: '2. ಸ್ಥಳೀಯ ಪ್ರದರ್ಶನ',
+            step2Desc: 'ಸಾಧನದಲ್ಲಿನ ಸಣ್ಣ OLED ಪರದೆಯು ತಕ್ಷಣದ ವಾಚನಗೋಷ್ಠಿಗಳು ಮತ್ತು ಸ್ಥಿತಿ ಎಚ್ಚರಿಕೆಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.',
+            step3Title: '3. ಕ್ಲೌಡ್ ಪ್ರಸರಣ',
+            step3Desc: 'ESP32 ವೈ-ಫೈಗೆ ಸಂಪರ್ಕಿಸುತ್ತದೆ ಮತ್ತು ಡೇಟಾವನ್ನು ಸುರಕ್ಷಿತ ಕ್ಲೌಡ್ ಡೇಟಾಬೇಸ್‌ಗೆ (ಉದಾ., ಫೈರ್‌ಬೇಸ್) ಕಳುಹಿಸುತ್ತದೆ.',
+            step4Title: '4. ವೆಬ್ ದೃಶ್ಯೀಕರಣ',
+            step4Desc: 'ಈ ವೆಬ್ ಅಪ್ಲಿಕೇಶನ್ ಕ್ಲೌಡ್‌ನಿಂದ ಇತ್ತೀಚಿನ ಡೇಟಾವನ್ನು ಪಡೆದುಕೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಅದನ್ನು ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ನೈಜ-ಸಮಯದಲ್ಲಿ ಪ್ರದರ್ಶಿಸುತ್ತದೆ.',
+            goodStatus: 'ಉತ್ತಮ',
+            moderateStatus: 'ಮಧ್ಯಮ',
+            poorStatus: 'ಕಳಪೆ',
+            optimalStatus: 'ಉತ್ತಮ',
+            suboptimalStatus: 'ಉಪ-ಉತ್ತಮ',
+            idealStatus: 'ಆದರ್ಶ',
+            needsAttentionStatus: 'ಗಮನ ಬೇಕು',
+            cropNotFound: 'ಪ್ರಸ್ತುತ ಪರಿಸ್ಥಿತಿಗಳು ಸವಾಲಾಗಿವೆ. ನೆಡುವ ಮೊದಲು ಮಣ್ಣಿನ ತಿದ್ದುಪಡಿಗಳನ್ನು ಪರಿಗಣಿಸಿ.',
+            lettuceReason: 'ತಟಸ್ಥ pH ಮತ್ತು ಕಡಿಮೆ ಲವಣಾಂಶದ ಮಣ್ಣಿನಲ್ಲಿ ಸಮೃದ್ಧವಾಗಿ ಬೆಳೆಯುತ್ತದೆ.',
+            carrotsReason: 'ಉತ್ತಮವಾಗಿ ಬರಿದಾದ, ತಟಸ್ಥ ಮಣ್ಣನ್ನು ಆದ್ಯತೆ ನೀಡುತ್ತದೆ.',
+            potatoesReason: 'ಸ್ವಲ್ಪ ಆಮ್ಲೀಯ ಮಣ್ಣಿಗೆ ಸಹಿಷ್ಣು.',
+            blueberriesReason: 'ಆಮ್ಲೀಯ ಮಣ್ಣಿನ ಪರಿಸ್ಥಿತಿಗಳನ್ನು ಆದ್ಯತೆ ನೀಡುತ್ತದೆ.',
+            barleyReason: 'ಲವಣಾಂಶದ ಮಣ್ಣಿಗೆ ಅದರ ಸಹಿಷ್ಣುತೆಗೆ ಹೆಸರುವಾಸಿಯಾಗಿದೆ.',
+            spinachReason: 'ಮಣ್ಣಿನ ಲವಣಾಂಶಕ್ಕೆ ಮಧ್ಯಮ ಸಹಿಷ್ಣು.',
+            cornReason: 'ವ್ಯಾಪಕ ಶ್ರೇಣಿಯ ಪರಿಸ್ಥಿತಿಗಳಿಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ.',
+            chatResponse1: 'ಪ್ರಸ್ತುತ ಡೇಟಾದ ಆಧಾರದ ಮೇಲೆ, ನಾನು [CROP_LIST] ನೆಡಲು ಶಿಫಾರಸು ಮಾಡುತ್ತೇನೆ. ಅವು ಪ್ರಸ್ತುತ ಮಣ್ಣಿನ ಪರಿಸ್ಥಿತಿಗಳಿಗೆ ಉತ್ತಮವಾಗಿ ಸೂಕ್ತವಾಗಿವೆ.',
+            chatResponse2: "ಪ್ರಸ್ತುತ ಮಣ್ಣಿನ ಪರಿಸ್ಥಿತಿಗಳು ಸವಾಲಾಗಿವೆ ಎಂದು ತೋರುತ್ತದೆ. ನೆಡುವ ಮೊದಲು ಮಣ್ಣನ್ನು ತಿದ್ದುವುದು ಉತ್ತಮ.",
+            chatResponse3: "ಪ್ರಸ್ತುತ ವಾಯು ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕ (AQI) [AQI_VALUE] ಆಗಿದೆ, ಇದನ್ನು 'ಉತ್ತಮ' ಎಂದು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ. ಇದರರ್ಥ ವಾಯು ಮಾಲಿನ್ಯವು ನಿಮ್ಮ ಬೆಳೆಗಳಿಗೆ ಕಡಿಮೆ ಅಥವಾ ಯಾವುದೇ ಅಪಾಯವನ್ನುಂಟು ಮಾಡುವುದಿಲ್ಲ。",
+            chatResponse4: "ನಿಮ್ಮ ಮಣ್ಣಿನ ತೇವಾಂಶ [MOISTURE_VALUE]%, ಮತ್ತು pH [PH_VALUE] ಆಗಿದೆ. ಇದು ಪ್ರಸ್ತುತ ಅನೇಕ ಸಾಮಾನ್ಯ ಬೆಳೆಗಳಿಗೆ ಆದರ್ಶ ವ್ಯಾಪ್ತಿಯಲ್ಲಿದೆ。",
+            chatResponse5: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಹೊಲಕ್ಕೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
+            chatResponse6: "ಅದಕ್ಕೆ ಹೇಗೆ ಉತ್ತರಿಸಬೇಕೆಂದು ನನಗೆ ಖಚಿತವಿಲ್ಲ. ಬೆಳೆ ಸಲಹೆಗಳು, ಮಾಲಿನ್ಯ ಡೇಟಾ ಮತ್ತು ಸಾಮಾನ್ಯ ಕೃಷಿ ಸಲಹೆಗಳ ಬಗ್ಗೆ ನಾನು ನಿಮಗೆ ಸಹಾಯ ಮಾಡಬಹುದು。",
+        },
+        zh: {
+            appTitle: '农感监视器',
+            appSubtitle: '您农场的实时环境仪表板。',
+            languageLabel: '语言:',
+            navDashboard: '仪表板',
+            navGeoAdvisor: '地理顾问',
+            navAdvisor: '作物顾问',
+            navCropCare: '作物健康与护理',
+            navChatbot: '农场聊天AI',
+            navSystem: '系统信息',
+            dashboardTitle: '环境概览',
+            dashboardIntro: '此仪表板提供影响您作物的关键环境因素的实时快照。数据每隔几秒钟从您连接的农感设备更新，以帮助您及时做出决策。',
+            airQualityTitle: '💨 空气质量',
+            statusLabel: '状态:',
+            waterQualityTitle: '💧 水质',
+            soilHealthTitle: '🌱 土壤健康',
+            moistureLabel: '湿度',
+            airTrendTitle: 'PM2.5趋势（过去24小时）',
+            weatherTitle: '☀️ 天气',
+            weatherTemp: '温度',
+            weatherHumid: '湿度',
+            weatherSunny: '晴朗',
+            weatherPartlyCloudy: '多云',
+            weatherRainy: '下雨',
+            airQualityRange: '良好: 0-50, 中等: 51-100, 差: 101+',
+            waterPhRange: '理想pH: 6.0 - 7.5',
+            soilMoistureRange: '理想湿度: 40% - 70%',
+            soilPhRange: '理想pH: 6.0 - 7.5',
+            weatherMinMax: '最小/最大:',
+            geoAdvisorTitle: '地理顾问',
+            geoAdvisorIntro: '探索不同地区的土壤类型和作物建议。这有助于您根据特定位置的土壤数据规划作物选择。',
+            selectLocationLabel: '选择一个位置:',
+            soilTypeLabel: '土壤类型:',
+            soilDetailsLabel: '详情:',
+            soilPhRangeLabel: '理想pH范围:',
+            suitableCropsLabel: '适宜作物:',
+            locationNorthernPlains: '北部平原（印度）',
+            locationCoastalRegion: '沿海地区（印度）',
+            locationRedSoil: '红土地区（印度）',
+            locationDeccanPlateau: '德干高原（印度）',
+            soilAlluvial: '冲积土',
+            soilLaterite: '红土',
+            soilRed: '红壤',
+            soilBlack: '黑土',
+            soilAlluvialDetails: '非常肥沃，富含钾肥和石灰。分布在河流流域。适合集约化耕作。',
+            soilLateriteDetails: '富含铁和铝。分布在降雨量大的地区。肥力较低，但适合某些作物。',
+            soilRedDetails: '因含铁量高而呈红色。分布在降雨量低的地区。多孔，适合旱地耕作。',
+            soilBlackDetails: '颜色深，富含粘土并能保持水分。适合种植棉花和甘蔗。',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: '水稻、小麦、甘蔗、玉米',
+            cropsLaterite: '茶叶、咖啡、腰果、木薯',
+            cropsRed: '花生、玉米、豆类、小米',
+            cropsBlack: '棉花、甘蔗、高粱、小麦',
+            advisorTitle: 'AI作物顾问',
+            advisorIntro: '根据当前环境数据，我们的系统推荐最有可能茁壮成长的作物。这有助于您选择有弹性的品种并优化您的产量。',
+            currentConditionsTitle: '当前状况',
+            soilEcLabel: '土壤EC (μS/cm)',
+            waterTurbidityLabel: '水浊度',
+            airAqiLabel: '空气AQI',
+            recommendedCropsTitle: '推荐作物',
+            cropCareTitle: '作物健康与护理',
+            cropCareIntro: '获取有关常见疾病、治疗和护理的特定信息，以确保不同作物的健康生长。',
+            selectCropLabel: '选择一个作物:',
+            cropRice: '水稻',
+            cropWheat: '小麦',
+            cropSugarcane: '甘蔗',
+            cropCotton: '棉花',
+            cropCorn: '玉米',
+            cropGroundnut: '花生',
+            cropBanana: '香蕉',
+            cropCoconut: '椰子',
+            cropChilies: '辣椒',
+            cropLemon: '柠檬',
+            cropVegetables: '蔬菜',
+            cropMango: '芒果',
+            idealSoilTitle: '理想土壤类型:',
+            idealPhTitle: '理想pH范围:',
+            riceSoil: '冲积土，粘质壤土',
+            ricePh: '5.5-6.5',
+            wheatSoil: '沙质壤土，粘质壤土',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: '冲积土，黑土',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: '黑土',
+            cottonPh: '6.0-6.5',
+            cornSoil: '壤土，沙质壤土',
+            cornPh: '6.0-7.0',
+            groundnutSoil: '沙质壤土',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: '冲积土，壤土',
+            bananaPh: '6.5-7.5',
+            coconutSoil: '沙土，红土',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: '沙质壤土，壤土',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: '沙质壤土，壤土',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: '壤土，沙质壤土',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: '冲积土，沙质壤土',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4个月',
+            wheatDuration: '4-5个月',
+            sugarcaneDuration: '10-18个月',
+            cottonDuration: '5-6个月',
+            cornDuration: '3-4个月',
+            groundnutDuration: '4-5个月',
+            bananaDuration: '9-12个月',
+            coconutDuration: '12+个月',
+            chiliesDuration: '4-6个月',
+            lemonDuration: '5-7个月',
+            vegetablesDuration: '3-4个月',
+            mangoDuration: '3-5年 (结果)',
+            riceDiseases: ['细菌性枯萎病', '稻瘟病', '褐斑病'],
+            riceRemedies: ['链霉素、铜化合物', '三环唑、嘧菌酯', '代森锰锌'],
+            riceSprays: ['链霉素（用于枯萎病）', '杀菌剂喷洒（用于稻瘟病）'],
+            wheatDiseases: ['锈病', '白粉病', '散黑穗病'],
+            wheatRemedies: ['丙环唑、戊唑醇', '杀菌剂混合物', '种子处理'],
+            wheatSprays: ['内吸性杀菌剂'],
+            sugarcaneDiseases: ['赤腐病', '黑穗病', '枯萎病'],
+            sugarcaneRemedies: ['甘蔗种段热水处理', '施用杀菌剂', '抗病品种'],
+            sugarcaneSprays: ['代森锰锌'],
+            cottonDiseases: ['铃腐病', '细菌性枯萎病', '棉花卷叶病毒'],
+            cottonRemedies: ['铜基杀菌剂', '链霉素种子处理', '用于载体控制的杀虫剂'],
+            cottonSprays: ['铜基杀菌剂'],
+            cornDiseases: ['霜霉病', '锈病', '南部叶枯病'],
+            cornRemedies: ['甲霜灵', '嘧菌酯', '杀菌剂'],
+            cornSprays: ['杀菌剂喷洒（用于霜霉病）', '丙环唑喷洒（用于锈病）'],
+            groundnutDiseases: ['叶斑病', '锈病', '茎腐病'],
+            groundnutRemedies: ['代森锰锌', '己唑醇', '种子处理'],
+            groundnutSprays: ['杀菌剂喷洒（用于叶斑病）', '叶面杀菌剂'],
+            bananaDiseases: ['巴拿马病', '黑星病', '束顶病病毒'],
+            bananaRemedies: ['生物防治剂', '丙环唑', '无病毒种植材料'],
+            bananaSprays: ['铜基杀菌剂（用于黑星病）', '内吸性杀菌剂'],
+            coconutDiseases: ['芽腐病', '根部萎缩病'],
+            coconutRemedies: ['波尔多液', '未知（复杂疾病）'],
+            coconutSprays: ['氧氯化铜（用于芽腐病）'],
+            chiliesDiseases: ['炭疽病', '卷叶病', '猝倒病'],
+            chiliesRemedies: ['氧氯化铜', '吡虫啉', '种子处理'],
+            chiliesSprays: ['杀菌剂喷洒', '杀虫剂喷洒'],
+            lemonDiseases: ['溃疡病', '流胶病', 'Tristeza病毒'],
+            lemonRemedies: ['铜喷剂', '亚磷酸', '抗病砧木'],
+            lemonSprays: ['铜基喷剂', '杀菌剂'],
+            vegetablesDiseases: ['早疫病', '细菌性枯萎病', '白粉病'],
+            vegetablesRemedies: ['代森锰锌', '链霉素', '硫磺粉'],
+            vegetablesSprays: ['杀菌剂喷洒（用于早疫病）', '抗生素喷洒（用于细菌性枯萎病）'],
+            mangoDiseases: ['炭疽病', '白粉病', '黑尖病'],
+            mangoRemedies: ['代森锰锌，多菌灵', '硫磺喷剂', '硼砂喷剂'],
+            mangoSprays: ['内吸性杀菌剂'],
+            chatTitle: '农场聊天AI',
+            chatIntro: '对您的数据、作物疾病或一般农业实践有疑问吗？向我们的AI助手寻求即时指导和支持。它经过广泛的农业数据库培训，可提供有用的答案。',
+            chatWelcome: "你好！我是农场聊天AI。我今天能如何帮助您？您可以问我关于作物建议、数据解读或病虫害防治的问题。",
+            chatPlaceholder: "输入您的消息...",
+            chatSendBtn: "发送",
+            systemTitle: '关于农感系统',
+            systemIntro: '此应用程序是完整环境监测解决方案的软件组件，旨在赋能农民。这里是系统从田地到屏幕的工作流程分解。',
+            hardwareTitle: '硬件组件',
+            hardwareIntro: '放置在您田地里的物理设备包含一套传感器，可直接从环境中收集数据。',
+            esp32Desc: '一个带有Wi-Fi的微控制器，用于处理数据并将其发送到云端。',
+            airSensorsBadge: '空气传感器',
+            airSensorsDesc: '测量PM2.5、CO和其他气体以计算空气质量指数（AQI）。',
+            waterSensorsBadge: '水传感器',
+            waterSensorsDesc: '测量您的灌溉源中的pH值、浊度和电导率。',
+            soilSensorsBadge: '土壤传感器',
+            soilSensorsDesc: '直接测量土壤中的湿度、pH值和盐度。',
+            dataWorkflowTitle: '数据工作流程',
+            dataWorkflowIntro: '数据从传感器到您的屏幕的旅程遵循一个简单、强大的路径。',
+            step1Title: '1. 数据采集',
+            step1Desc: '硬件单元上的传感器持续读取环境数据。',
+            step2Title: '2. 本地显示',
+            step2Desc: '设备上的一个小OLED屏幕显示即时读数和状态警报。',
+            step3Title: '3. 云传输',
+            step3Desc: 'ESP32连接到Wi-Fi，并将数据发送到安全的云数据库（例如，Firebase）。',
+            step4Title: '4. 网络可视化',
+            step4Desc: '此网络应用程序从云端获取最新数据，并实时显示在您的仪表板上。',
+            goodStatus: '良好',
+            moderateStatus: '中等',
+            poorStatus: '差',
+            optimalStatus: '最佳',
+            suboptimalStatus: '次优',
+            idealStatus: '理想',
+            needsAttentionStatus: '需要注意',
+            cropNotFound: '当前条件具有挑战性。在种植前考虑进行土壤改良。',
+            lettuceReason: '在中性pH和低盐度土壤中茁壮成长。',
+            carrotsReason: '偏爱排水良好、中性的土壤。',
+            potatoesReason: '对微酸性土壤有耐受性。',
+            blueberriesReason: '偏爱酸性土壤条件。',
+            barleyReason: '以其对盐渍土壤的耐受性而闻名。',
+            spinachReason: '对土壤盐度有中等耐受性。',
+            cornReason: '适应性强，可适应多种条件。',
+            chatResponse1: '根据当前数据，我建议种植[CROP_LIST]。它们非常适合当前的土壤条件。',
+            chatResponse2: "当前的土壤条件似乎具有挑战性。在种植之前最好先改良土壤。",
+            chatResponse3: "当前的空气质量指数（AQI）为[AQI_VALUE]，被认为是“[AQI_STATUS]”。这意味着空气污染对您的作物几乎没有风险。",
+            chatResponse4: "您的土壤湿度为[MOISTURE_VALUE]%，pH值为[PH_VALUE]。这目前在许多常见作物的理想范围内。",
+            chatResponse5: "你好！今天我能如何帮助您的农场？",
+            chatResponse6: "我不确定如何回答。我可以帮助您解决有关作物建议、污染数据和一般农业技巧的问题。",
+        },
+        bn: {
+            appTitle: 'এগ্রিসেন্স মনিটর',
+            appSubtitle: 'আপনার খামারের রিয়েল-টাইম পরিবেশগত ড্যাশবোর্ড।',
+            languageLabel: 'ভাষা:',
+            navDashboard: 'ড্যাশবোর্ড',
+            navGeoAdvisor: 'ভূ-উপদেষ্টা',
+            navAdvisor: 'ফসল উপদেষ্টা',
+            navCropCare: 'ফসল স্বাস্থ্য এবং যত্ন',
+            navChatbot: 'ফার্মচ্যাট এআই',
+            navSystem: 'সিস্টেম তথ্য',
+            dashboardTitle: 'পরিবেশগত সংক্ষিপ্ত বিবরণ',
+            dashboardIntro: 'এই ড্যাশবোর্ড আপনার ফসলের উপর প্রভাব বিস্তারকারী মূল পরিবেশগত কারণগুলির একটি লাইভ স্ন্যাপশট সরবরাহ করে। আপনার সংযুক্ত এগ্রিসেন্স ডিভাইস থেকে প্রতি কয়েক সেকেন্ডে ডেটা আপডেট করা হয় যাতে আপনি সময়োপযোগী সিদ্ধান্ত নিতে পারেন।',
+            airQualityTitle: '💨 বায়ুর গুণগত মান',
+            statusLabel: 'অবস্থা:',
+            waterQualityTitle: '💧 জলের গুণগত মান',
+            soilHealthTitle: '🌱 মাটির স্বাস্থ্য',
+            moistureLabel: 'আর্দ্রতা',
+            airTrendTitle: 'PM2.5 প্রবণতা (গত 24 ঘন্টা)',
+            weatherTitle: '☀️ আবহাওয়া',
+            weatherTemp: 'তাপমাত্রা',
+            weatherHumid: 'আর্দ্রতা',
+            weatherSunny: 'রোদ',
+            weatherPartlyCloudy: 'আংশিক মেঘলা',
+            weatherRainy: 'বৃষ্টি',
+            airQualityRange: 'ভালো: 0-50, মধ্যম: 51-100, খারাপ: 101+',
+            waterPhRange: 'আদর্শ pH: 6.0 - 7.5',
+            soilMoistureRange: 'আদর্শ আর্দ্রতা: 40% - 70%',
+            soilPhRange: 'আদর্শ pH: 6.0 - 7.5',
+            weatherMinMax: 'সর্বনিম্ন/সর্বোচ্চ:',
+            geoAdvisorTitle: 'ভূ-উপদেষ্টা',
+            geoAdvisorIntro: 'বিভিন্ন অঞ্চলের মাটির ধরন এবং ফসলের সুপারিশগুলি অন্বেষণ করুন। এটি স্থান-নির্দিষ্ট মাটির ডেটার উপর ভিত্তি করে আপনার ফসলের পছন্দগুলি পরিকল্পনা করতে আপনাকে সহায়তা করে।',
+            selectLocationLabel: 'একটি অবস্থান নির্বাচন করুন:',
+            soilTypeLabel: 'মাটির ধরন:',
+            soilDetailsLabel: 'বিস্তারিত:',
+            soilPhRangeLabel: 'আদর্শ pH পরিসীমা:',
+            suitableCropsLabel: 'উপযুক্ত ফসল:',
+            locationNorthernPlains: 'উত্তর সমভূমি (ভারত)',
+            locationCoastalRegion: 'উপকূলীয় অঞ্চল (ভারত)',
+            locationRedSoil: 'লাল মাটির অঞ্চল (ভারত)',
+            locationDeccanPlateau: 'দাক্ষিণাত্য মালভূমি (ভারত)',
+            soilAlluvial: 'পলি মাটি',
+            soilLaterite: 'ল্যাটারাইট মাটি',
+            soilRed: 'লাল মাটি',
+            soilBlack: 'কালো মাটি',
+            soilAlluvialDetails: 'অত্যন্ত উর্বর, পটাস এবং চুনে সমৃদ্ধ। নদী অববাহিকায় পাওয়া যায়। নিবিড় চাষের জন্য আদর্শ।',
+            soilLateriteDetails: 'লোহা এবং অ্যালুমিনিয়ামে সমৃদ্ধ। ভারী বৃষ্টিপাতের এলাকায় পাওয়া যায়। কম উর্বর, তবে নির্দিষ্ট ফসলের জন্য ভালো।',
+            soilRedDetails: 'লোহার উপস্থিতির কারণে লালচে রঙ। কম বৃষ্টিপাতের এলাকায় পাওয়া যায়। ছিদ্রযুক্ত এবং শুষ্ক চাষের জন্য উপযুক্ত।',
+            soilBlackDetails: 'গাঢ় রঙের, কাদা এবং আর্দ্রতা ধরে রাখতে পারে। তুলা এবং আখের জন্য আদর্শ।',
+            phAlluvial: '6.0 - 7.5',
+            phLaterite: '5.0 - 6.5',
+            phRed: '6.5 - 7.5',
+            phBlack: '7.0 - 8.5',
+            cropsAlluvial: 'ধান, গম, আখ, ভুট্টা',
+            cropsLaterite: 'চা, কফি, কাজুবাদাম, ট্যাপিওকা',
+            cropsRed: 'বাদাম, ভুট্টা, ডাল, বাজরা',
+            cropsBlack: 'তুলা, আখ, জোয়ার, গম',
+            advisorTitle: 'এআই ফসল উপদেষ্টা',
+            advisorIntro: 'বর্তমান পরিবেশগত তথ্যের উপর ভিত্তি করে, আমাদের সিস্টেম এমন ফসল সুপারিশ করে যা সবচেয়ে বেশি ভালো হওয়ার সম্ভাবনা থাকে। এটি আপনাকে স্থিতিস্থাপক প্রকারগুলি নির্বাচন করতে এবং আপনার ফলন অপ্টিমাইজ করতে সহায়তা করে।',
+            currentConditionsTitle: 'বর্তমান অবস্থা',
+            soilEcLabel: 'মাটির EC (μS/cm)',
+            waterTurbidityLabel: 'জলের ঘোলাটেভাব',
+            airAqiLabel: 'বায়ু AQI',
+            recommendedCropsTitle: 'সুপারিশকৃত ফসল',
+            cropCareTitle: 'ফসল স্বাস্থ্য এবং যত্ন',
+            cropCareIntro: 'আর্द्रতাপূর্ণ বৃদ্ধি নিশ্চিত করতে বিভিন্ন ফসলের জন্য সাধারণ রোগ, চিকিৎসা এবং যত্নের বিষয়ে নির্দিষ্ট তথ্য পান।',
+            selectCropLabel: 'একটি ফসল নির্বাচন করুন:',
+            cropRice: 'ধান',
+            cropWheat: 'গম',
+            cropSugarcane: 'আখ',
+            cropCotton: 'তুলা',
+            cropCorn: 'ভুট্টা',
+            cropGroundnut: 'বাদাম',
+            cropBanana: 'কলা',
+            cropCoconut: 'নারকেল',
+            cropChilies: 'মরিচ',
+            cropLemon: 'লেবু',
+            cropVegetables: 'সবজি',
+            cropMango: 'আম',
+            idealSoilTitle: 'আদর্শ মাটির ধরন:',
+            idealPhTitle: 'আদর্শ pH পরিসীমা:',
+            riceSoil: 'পলি, কাদা মাটি',
+            ricePh: '5.5-6.5',
+            wheatSoil: 'বেলে মাটি, কাদা মাটি',
+            wheatPh: '6.0-7.0',
+            sugarcaneSoil: 'পলি, কালো মাটি',
+            sugarcanePh: '6.0-7.5',
+            cottonSoil: 'কালো মাটি',
+            cottonPh: '6.0-6.5',
+            cornSoil: 'কাদা মাটি, বেলে মাটি',
+            cornPh: '6.0-7.0',
+            groundnutSoil: 'বেলে মাটি',
+            groundnutPh: '6.0-7.0',
+            bananaSoil: 'পলি, কাদা মাটি',
+            bananaPh: '6.5-7.5',
+            coconutSoil: 'বেলে, ল্যাটারাইট',
+            coconutPh: '5.5-7.0',
+            chiliesSoil: 'বেলে মাটি, কাদা মাটি',
+            chiliesPh: '6.0-6.5',
+            lemonSoil: 'বেলে মাটি, কাদা মাটি',
+            lemonPh: '5.5-6.5',
+            vegetablesSoil: 'কাদা মাটি, বেলে মাটি',
+            vegetablesPh: '6.0-7.0',
+            mangoSoil: 'পলি, বেলে মাটি',
+            mangoPh: '5.5-7.5',
+            riceDuration: '3-4 মাস',
+            wheatDuration: '4-5 মাস',
+            sugarcaneDuration: '10-18 মাস',
+            cottonDuration: '5-6 মাস',
+            cornDuration: '3-4 মাস',
+            groundnutDuration: '4-5 মাস',
+            bananaDuration: '9-12 মাস',
+            coconutDuration: '12+ মাস',
+            chiliesDuration: '4-6 মাস',
+            lemonDuration: '5-7 মাস',
+            vegetablesDuration: '3-4 মাস',
+            mangoDuration: '3-5 বছর (ফল ধরার জন্য)',
+            riceDiseases: ['ব্যাকটেরিয়াল ব্লাইট', 'ব্লাস্ট', 'বাদামী দাগ'],
+            riceRemedies: ['স্ট্রেপ্টোমাইসিন, তামার যৌগ', 'ট্রাইসাইক্লোজল, অ্যাজোক্সিস্ট্রোবিন', 'ম্যাঙ্কোজাব'],
+            riceSprays: ['স্ট্রেপ্টোমাইসিন (ব্লাইট-এর জন্য)', 'ছত্রাকনাশক স্প্রে (ব্লাস্ট-এর জন্য)'],
+            wheatDiseases: ['মরিচা', 'পাউডারি মিলডিউ', 'আলগা স্মাট'],
+            wheatRemedies: ['প্রোপিকোনাজল, টেবুকোনাজল', 'ছত্রাকনাশকের মিশ্রণ', 'বীজ চিকিৎসা'],
+            wheatSprays: ['পদ্ধতিগত ছত্রাকনাশক'],
+            sugarcaneDiseases: ['রেড রট', 'স্মাট', 'উইল্ট'],
+            sugarcaneRemedies: ['সেটগুলির গরম জলের চিকিৎসা', 'ছত্রাকনাশক প্রয়োগ', 'প্রতিরোধী প্রকার'],
+            sugarcaneSprays: ['ম্যাঙ্কোজাব'],
+            cottonDiseases: ['বল রট', 'ব্যাকটেরিয়াল ব্লাইট', 'পাতা কুঁকড়ানো ভাইরাস'],
+            cottonRemedies: ['তামা-ভিত্তিক ছত্রাকনাশক', 'স্ট্রেপ্টোমাইসিন সহ বীজ চিকিৎসা', 'বাহক নিয়ন্ত্রণের জন্য কীটনাশক'],
+            cottonSprays: ['তামা-ভিত্তিক ছত্রাকনাশক'],
+            cornDiseases: ['ডাউনি মিলডিউ', 'মরিচা', 'দক্ষিণ পাতার ব্লাইট'],
+            cornRemedies: ['মেটালাক্সিল', 'অ্যাজোক্সিস্ট্রোবিন', 'ছত্রাকনাশক'],
+            cornSprays: ['ছত্রাকনাশক স্প্রে (ডাউনি মিলডিউ-এর জন্য)', 'প্রোপিকোনাজল স্প্রে (মরিচার জন্য)'],
+            groundnutDiseases: ['পাতার দাগ', 'মরিচা', 'কলার পচন'],
+            groundnutRemedies: ['ম্যাঙ্কোজাব', 'হেক্সাকোনাজল', 'বীজ চিকিৎসা'],
+            groundnutSprays: ['ছত্রাকনাশক স্প্রে (পাতার দাগের জন্য)', 'পাতার ছত্রাকনাশক'],
+            bananaDiseases: ['পানামা রোগ', 'সিগাটোকা', 'গুচ্ছ শীর্ষ ভাইরাস'],
+            bananaRemedies: ['জৈব-নিয়ন্ত্রণ এজেন্ট', 'প্রোপিকোনাজল', 'ভাইরাস-মুক্ত রোপণ সামগ্রী'],
+            bananaSprays: ['তামা ছত্রাকনাশক (সিগাটোকার জন্য)', 'পদ্ধতিগত ছত্রাকনাশক'],
+            coconutDiseases: ['কুঁড়ি পচন', 'শিকড় শুকিয়ে যাওয়া'],
+            coconutRemedies: ['বোর্দো মিশ্রণ', 'জানা নেই (জটিল রোগ)'],
+            coconutSprays: ['তামা অক্সিক্লোরাইড (কুঁড়ি পচনের জন্য)'],
+            chiliesDiseases: ['অ্যানথ্র্যাকনোজ', 'পাতা কুঁকড়ানো', 'ড্যাম্পিং অফ'],
+            chiliesRemedies: ['তামা অক্সিক্লোরাইড', 'ইমিডাক্লোপ্রিড', 'বীজ চিকিৎসা'],
+            chiliesSprays: ['ছত্রাকনাশক স্প্রে', 'কীটনাশক স্প্রে'],
+            lemonDiseases: ['ক্যানকার', 'গামোসিস', 'ট্রিস্টেজা ভাইরাস'],
+            lemonRemedies: ['তামা স্প্রে', 'ফসফরিক অ্যাসিড', 'প্রতিরোধী মূলকান্ড'],
+            lemonSprays: ['তামা-ভিত্তিক স্প্রে', 'ছত্রাকনাশক'],
+            vegetablesDiseases: ['আর্লি ব্লাইট', 'ব্যাকটেরিয়াল উইল্ট', 'পাউডারি মিলডিউ'],
+            vegetablesRemedies: ['ম্যাঙ্কোজাব', 'স্ট্রেপ্টোমাইসিন', 'সালফার ধুলো'],
+            vegetablesSprays: ['ছত্রাকনাশক স্প্রে (আর্লি ব্লাইটের জন্য)', 'অ্যান্টিবায়োটিক স্প্রে (ব্যাকটেরিয়াল উইল্টের জন্য)'],
+            mangoDiseases: ['অ্যানথ্র্যাকনোজ', 'পাউডারি মিলডিউ', 'কালো টিপ'],
+            mangoRemedies: ['ম্যাঙ্কোজাব, কার্বেন্ডাজিম', 'সালফার স্প্রে', 'বোর‍্যাক্স স্প্রে'],
+            mangoSprays: ['পদ্ধতিগত ছত্রাকনাশক'],
+            chatTitle: 'ফার্মচ্যাট এআই',
+            chatIntro: 'আপনার ডেটা, ফসলের রোগ বা সাধারণ চাষাবাদের অভ্যাস সম্পর্কে কোনো প্রশ্ন আছে কি? তাৎক্ষণিক নির্দেশনা এবং সহায়তার জন্য আমাদের এআই সহায়ককে জিজ্ঞাসা করুন। এটি সহায়ক উত্তর প্রদানের জন্য একটি বিশাল কৃষি ডাটাবেসে প্রশিক্ষিত।',
+            chatWelcome: "হ্যালো! আমি ফার্মচ্যাট এআই। আমি আজ আপনাকে কীভাবে সাহায্য করতে পারি? আপনি আমাকে ফসলের পরামর্শ, দূষণ ডেটা এবং সাধারণ কৃষি টিপস সম্পর্কে জিজ্ঞাসা করতে পারেন।",
+            chatPlaceholder: "আপনার বার্তা টাইপ করুন...",
+            chatSendBtn: "পাঠান",
+            systemTitle: 'এগ্রিসেন্স সিস্টেম সম্পর্কে',
+            systemIntro: 'এই অ্যাপ্লিকেশনটি কৃষকদের ক্ষমতায়নের জন্য ডিজাইন করা একটি সম্পূর্ণ পরিবেশগত পর্যবেক্ষণ সমাধানের সফ্টওয়্যার উপাদান। এখানে মাঠ থেকে পর্দা পর্যন্ত সিস্টেমটি কীভাবে কাজ করে তার একটি বিশ্লেষণ রয়েছে।',
+            hardwareTitle: 'হার্ডওয়্যার উপাদান',
+            hardwareIntro: 'আপনার ক্ষেতে স্থাপিত একটি ভৌত ডিভাইসে পরিবেশ থেকে সরাসরি ডেটা সংগ্রহ করার জন্য সেন্সরগুলির একটি স্যুট রয়েছে।',
+            esp32Desc: 'ডেটা প্রক্রিয়াকরণ এবং ক্লাউডে পাঠানোর জন্য Wi-Fi সহ একটি মাইক্রোকন্ট্রোলার।',
+            airSensorsBadge: 'বায়ু সেন্সর',
+            airSensorsDesc: 'বায়ু গুণমান সূচক (AQI) গণনা করতে PM2.5, CO এবং অন্যান্য গ্যাসগুলি পরিমাপ করে।',
+            waterSensorsBadge: 'জল সেন্সর',
+            waterSensorsDesc: 'আপনার সেচ উৎসের pH, ঘোলাটেভাব এবং বৈদ্যুতিক পরিবাহিতা পরিমাপ করে।',
+            soilSensorsBadge: 'মাটির সেন্সর',
+            soilSensorsDesc: 'মাটিতে সরাসরি আর্দ্রতা, pH এবং লবণাক্ততা পরিমাপ করে।',
+            dataWorkflowTitle: 'ডেটা ওয়ার্কফ্লো',
+            dataWorkflowIntro: 'সেন্সর থেকে আপনার পর্দায় ডেটার যাত্রা একটি সহজ, শক্তিশালী পথ অনুসরণ করে।',
+            step1Title: '1. ডেটা সংগ্রহ',
+            step1Desc: 'হার্ডওয়্যার ইউনিটের সেন্সরগুলি অবিচ্ছিন্নভাবে পরিবেশগত ডেটা পড়ে।',
+            step2Title: '2. স্থানীয় প্রদর্শন',
+            step2Desc: 'ডিভাইসের একটি ছোট OLED পর্দা তাত্ক্ষণিক রিডিং এবং স্থিতি সতর্কতা দেখায়।',
+            step3Title: '3. ক্লাউড ট্রান্সমিশন',
+            step3Desc: 'ESP32 Wi-Fi-এর সাথে সংযুক্ত হয় এবং একটি সুরক্ষিত ক্লাউড ডাটাবেসে (যেমন, Firebase) ডেটা পাঠায়।',
+            step4Title: '4. ওয়েব ভিজ্যুয়ালাইজেশন',
+            step4Desc: 'এই ওয়েব অ্যাপ্লিকেশনটি ক্লাউড থেকে সর্বশেষ ডেটা নিয়ে আসে এবং আপনার ড্যাশবোর্ডে রিয়েল-টাইমে প্রদর্শন করে।',
+            goodStatus: 'ভালো',
+            moderateStatus: 'মধ্যম',
+            poorStatus: 'খারাপ',
+            optimalStatus: 'অনুকূল',
+            suboptimalStatus: 'উপ-অনুকূল',
+            idealStatus: 'আদর্শ',
+            needsAttentionStatus: 'মনোযোগ প্রয়োজন',
+            cropNotFound: 'বর্তমান পরিস্থিতি চ্যালেঞ্জিং। রোপণের আগে মাটি সংশোধন বিবেচনা করুন।',
+            lettuceReason: 'নিরপেক্ষ pH এবং কম লবণাক্ততাযুক্ত মাটিতে উন্নতি করে।',
+            carrotsReason: 'ভালভাবে নিষ্কাশিত, নিরপেক্ষ মাটি পছন্দ করে।',
+            potatoesReason: 'সামান্য অম্লীয় মাটির প্রতি সহনশীল।',
+            blueberriesReason: 'অম্লীয় মাটির অবস্থা পছন্দ করে।',
+            barleyReason: 'লবণাক্ত মাটির প্রতি তার সহনশীলতার জন্য পরিচিত।',
+            spinachReason: 'মাটির লবণাক্ততার প্রতি মাঝারি সহনশীল।',
+            cornReason: 'ব্যাপক পরিসরের অবস্থার সাথে অভিযোজনযোগ্য।',
+            chatResponse1: 'বর্তমান তথ্যের উপর ভিত্তি করে, আমি [CROP_LIST] রোপণ করার সুপারিশ করব। তারা বর্তমান মাটির অবস্থার জন্য খুবই উপযুক্ত।',
+            chatResponse2: "বর্তমান মাটির পরিস্থিতি চ্যালেঞ্জিং বলে মনে হচ্ছে। রোপণের আগে মাটি সংশোধন করা ভালো হতে পারে।",
+            chatResponse3: "বর্তমান বায়ু গুণমান সূচক (AQI) [AQI_VALUE], যাকে 'ভালো' হিসাবে বিবেচনা করা হয়। এর অর্থ বায়ু দূষণ আপনার ফসলের জন্য খুব কম বা কোন ঝুঁকি তৈরি করে না।",
+            chatResponse4: "আপনার মাটির আর্দ্রতা [MOISTURE_VALUE]%, এবং pH [PH_VALUE]। এটি বর্তমানে অনেক সাধারণ ফসলের জন্য আদর্শ সীমার মধ্যে রয়েছে。",
+            chatResponse5: "হ্যালো! আজ আপনার খামারকে আমি কীভাবে সাহায্য করতে পারি?",
+            chatResponse6: "আমি এর উত্তর কিভাবে দেব তা নিশ্চিত নই। আমি ফসলের পরামর্শ, দূষণ ডেটা এবং সাধারণ কৃষি টিপস সম্পর্কে প্রশ্নগুলির সাথে সাহায্য করতে পারি。",
+        }
+    };
+
+    const geoData = {
+        'northern-plains': {
+            soilKey: 'soilAlluvial',
+            soilDetailsKey: 'soilAlluvialDetails',
+            phRangeKey: 'phAlluvial',
+            cropsKey: 'cropsAlluvial'
+        },
+        'coastal-region': {
+            soilKey: 'soilLaterite',
+            soilDetailsKey: 'soilLateriteDetails',
+            phRangeKey: 'phLaterite',
+            cropsKey: 'cropsLaterite'
+        },
+        'red-soil': {
+            soilKey: 'soilRed',
+            soilDetailsKey: 'soilRedDetails',
+            phRangeKey: 'phRed',
+            cropsKey: 'cropsRed'
+        },
+        'deccan-plateau': {
+            soilKey: 'soilBlack',
+            soilDetailsKey: 'soilBlackDetails',
+            phRangeKey: 'phBlack',
+            cropsKey: 'cropsBlack'
+        }
+    };
+    
+    const cropCareData = {
+        rice: {
+            soilTypeKey: 'riceSoil',
+            phRangeKey: 'ricePh',
+            durationKey: 'riceDuration',
+            diseasesKeys: ['riceDiseases', 'riceRemedies', 'riceSprays']
+        },
+        wheat: {
+            soilTypeKey: 'wheatSoil',
+            phRangeKey: 'wheatPh',
+            durationKey: 'wheatDuration',
+            diseasesKeys: ['wheatDiseases', 'wheatRemedies', 'wheatSprays']
+        },
+        sugarcane: {
+            soilTypeKey: 'sugarcaneSoil',
+            phRangeKey: 'sugarcanePh',
+            durationKey: 'sugarcaneDuration',
+            diseasesKeys: ['sugarcaneDiseases', 'sugarcaneRemedies', 'sugarcaneSprays']
+        },
+        cotton: {
+            soilTypeKey: 'cottonSoil',
+            phRangeKey: 'cottonPh',
+            durationKey: 'cottonDuration',
+            diseasesKeys: ['cottonDiseases', 'cottonRemedies', 'cottonSprays']
+        },
+        corn: {
+            soilTypeKey: 'cornSoil',
+            phRangeKey: 'cornPh',
+            durationKey: 'cornDuration',
+            diseasesKeys: ['cornDiseases', 'cornRemedies', 'cornSprays']
+        },
+        groundnut: {
+            soilTypeKey: 'groundnutSoil',
+            phRangeKey: 'groundnutPh',
+            durationKey: 'groundnutDuration',
+            diseasesKeys: ['groundnutDiseases', 'groundnutRemedies', 'groundnutSprays']
+        },
+        banana: {
+            soilTypeKey: 'bananaSoil',
+            phRangeKey: 'bananaPh',
+            durationKey: 'bananaDuration',
+            diseasesKeys: ['bananaDiseases', 'bananaRemedies', 'bananaSprays']
+        },
+        coconut: {
+            soilTypeKey: 'coconutSoil',
+            phRangeKey: 'coconutPh',
+            durationKey: 'coconutDuration',
+            diseasesKeys: ['coconutDiseases', 'coconutRemedies', 'coconutSprays']
+        },
+        chilies: {
+            soilTypeKey: 'chiliesSoil',
+            phRangeKey: 'chiliesPh',
+            durationKey: 'chiliesDuration',
+            diseasesKeys: ['chiliesDiseases', 'chiliesRemedies', 'chiliesSprays']
+        },
+        lemon: {
+            soilTypeKey: 'lemonSoil',
+            phRangeKey: 'lemonPh',
+            durationKey: 'lemonDuration',
+            diseasesKeys: ['lemonDiseases', 'lemonRemedies', 'lemonSprays']
+        },
+        vegetables: {
+            soilTypeKey: 'vegetablesSoil',
+            phRangeKey: 'vegetablesPh',
+            durationKey: 'vegetablesDuration',
+            diseasesKeys: ['vegetablesDiseases', 'vegetablesRemedies', 'vegetablesSprays']
+        },
+        mango: {
+            soilTypeKey: 'mangoSoil',
+            phRangeKey: 'mangoPh',
+            durationKey: 'mangoDuration',
+            diseasesKeys: ['mangoDiseases', 'mangoRemedies', 'mangoSprays']
+        }
+    };
+
+    const appState = {
+        activeTab: 'dashboard',
+        currentLang: 'en',
+        sensorData: {
+            air: { aqi: 18, pm25: 12.5 },
+            water: { ph: 6.8, turbidity: 12, ec: 600 },
+            soil: { moisture: 55, ph: 6.5, ec: 750 }
+        },
+        airTrendData: Array.from({length: 24}, () => Math.floor(Math.random() * 20) + 10),
+        weatherData: { temp: null, humidity: null, condition: null }
+    };
+
+    const chartInstances = {
+        airQualityGauge: null,
+        waterQualityGauge: null,
+        soilHealthGauge: null,
+        airTrendChart: null
+    };
+
+    const navItems = document.querySelectorAll('.nav-item');
+    const contentSections = document.querySelectorAll('.content-section');
+    const langSelector = document.getElementById('language-selector');
+    const locationSelector = document.getElementById('location-selector');
+    const cropSelector = document.getElementById('crop-selector');
+
+    const API_KEY = 'YOUR_API_KEY_HERE';
+    const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather?q=New Delhi&units=metric&appid=' + API_KEY;
+
+    function fetchWeatherData() {
+        if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+            document.getElementById('weather-desc').textContent = 'API key missing.';
+            return;
+        }
+
+        fetch(WEATHER_API_URL)
+            .then(response => response.json())
+            .then(data => {
+                const temp = Math.round(data.main.temp);
+                const humidity = data.main.humidity;
+                const weatherCondition = data.weather[0].main;
+                const minTemp = Math.round(data.main.temp_min);
+                const maxTemp = Math.round(data.main.temp_max);
+                
+                let conditionKey = 'weatherSunny';
+                if (weatherCondition.includes('Cloud')) conditionKey = 'weatherPartlyCloudy';
+                if (weatherCondition.includes('Rain') || weatherCondition.includes('Drizzle') || weatherCondition.includes('Thunderstorm')) conditionKey = 'weatherRainy';
+                
+                appState.weatherData.temp = temp;
+                appState.weatherData.humidity = humidity;
+                appState.weatherData.condition = conditionKey;
+                appState.weatherData.minTemp = minTemp;
+                appState.weatherData.maxTemp = maxTemp;
+                
+                if (appState.activeTab === 'dashboard') {
+                    renderDashboard();
+                }
+            })
+            .catch(error => {
+                document.getElementById('weather-desc').textContent = 'Error fetching weather data.';
+            });
+    }
+
+    function updateLanguage(lang) {
+        appState.currentLang = lang;
+        const currentTranslations = translations[lang];
+
+        document.querySelectorAll('[data-translate]').forEach(element => {
+            const key = element.getAttribute('data-translate');
+            if (currentTranslations[key]) {
+                element.textContent = currentTranslations[key];
+            }
+        });
+        document.querySelectorAll('[data-translate-placeholder]').forEach(element => {
+            const key = element.getAttribute('data-translate-placeholder');
+            if (currentTranslations[key]) {
+                element.placeholder = currentTranslations[key];
+            }
+        });
+        
+        if (appState.weatherData.condition) {
+            document.getElementById('weather-desc').textContent = currentTranslations[appState.weatherData.condition];
+        }
+        
+        document.querySelectorAll('#location-selector option').forEach(option => {
+             const key = option.getAttribute('data-translate');
+             if (currentTranslations[key]) {
+                 option.textContent = currentTranslations[key];
+             }
+        });
+
+        document.querySelectorAll('#crop-selector option').forEach(option => {
+             const key = option.getAttribute('data-translate');
+             if (currentTranslations[key]) {
+                 option.textContent = currentTranslations[key];
+             }
+        });
+
+        renderAdvisor();
+        renderGeoAdvisor();
+        renderCropCare();
+    }
+
+    langSelector.addEventListener('change', (e) => {
+        updateLanguage(e.target.value);
+    });
+
+    function navigateToTab(tabId) {
+        appState.activeTab = tabId;
+
+        navItems.forEach(item => {
+            if (item.dataset.tab === tabId) {
+                item.classList.add('nav-item-active');
+                item.classList.remove('text-gray-500');
+            } else {
+                item.classList.remove('nav-item-active');
+                item.classList.add('text-gray-500');
+            }
+        });
+
+        contentSections.forEach(section => {
+            if (section.id === `${tabId}-section`) {
+                section.classList.add('content-section-active');
+            } else {
+                section.classList.remove('content-section-active');
+            }
+        });
+
+        window.scrollTo(0, 0);
+
+        switch(tabId) {
+            case 'dashboard':
+                renderDashboard();
+                break;
+            case 'advisor':
+                renderAdvisor();
+                break;
+            case 'geo-advisor':
+                renderGeoAdvisor();
+                break;
+            case 'crop-care':
+                renderCropCare();
+                break;
+        }
+    }
+
+    navItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            navigateToTab(e.target.dataset.tab);
+        });
+    });
+
+    function getStatus(type, value) {
+        const currentTranslations = translations[appState.currentLang];
+        let status, colorClass, statusKey;
+        switch (type) {
+            case 'aqi':
+                if (value <= 50) { statusKey = 'goodStatus'; colorClass = 'bg-green-100 text-green-800'; }
+                else if (value <= 100) { statusKey = 'moderateStatus'; colorClass = 'bg-yellow-100 text-yellow-800'; }
+                else { statusKey = 'poorStatus'; colorClass = 'bg-red-100 text-red-800'; }
+                break;
+            case 'ph':
+                if (value >= 6.0 && value <= 7.5) { statusKey = 'optimalStatus'; colorClass = 'bg-green-100 text-green-800'; }
+                else { statusKey = 'suboptimalStatus'; colorClass = 'bg-yellow-100 text-yellow-800'; }
+                break;
+            case 'moisture':
+                if (value >= 40 && value <= 70) { statusKey = 'idealStatus'; colorClass = 'bg-green-100 text-green-800'; }
+                else { statusKey = 'needsAttentionStatus'; colorClass = 'bg-yellow-100 text-yellow-800'; }
+                break;
+        }
+        status = currentTranslations[statusKey];
+        return { status, colorClass };
+    }
+
+    function createGauge(ctx, value, range, colors) {
+        return new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [value, range - value],
+                    backgroundColor: colors,
+                    borderColor: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '80%',
+                plugins: {
+                    tooltip: { enabled: false }
+                }
+            }
+        });
+    }
+
+    function renderDashboard() {
+        const { air, water, soil } = appState.sensorData;
+        const currentTranslations = translations[appState.currentLang];
+        
+        const airStatus = getStatus('aqi', air.aqi);
+        document.getElementById('airQualityValue').textContent = air.aqi;
+        const airStatusEl = document.getElementById('airQualityStatus');
+        airStatusEl.textContent = airStatus.status;
+        airStatusEl.className = `font-semibold px-2 py-1 rounded-full text-sm ${airStatus.colorClass}`;
+
+        if (chartInstances.airQualityGauge) chartInstances.airQualityGauge.destroy();
+        chartInstances.airQualityGauge = createGauge(document.getElementById('airQualityGauge').getContext('2d'), air.aqi, 150, [airStatus.colorClass.includes('green') ? '#34d399' : airStatus.colorClass.includes('yellow') ? '#f59e0b' : '#ef4444', '#e5e7eb']);
+
+        const waterStatus = getStatus('ph', water.ph);
+        document.getElementById('waterPhValue').textContent = water.ph.toFixed(1);
+        const waterStatusEl = document.getElementById('waterQualityStatus');
+        waterStatusEl.textContent = waterStatus.status;
+        waterStatusEl.className = `font-semibold px-2 py-1 rounded-full text-sm ${waterStatus.colorClass}`;
+
+        if (chartInstances.waterQualityGauge) chartInstances.waterQualityGauge.destroy();
+        chartInstances.waterQualityGauge = createGauge(document.getElementById('waterQualityGauge').getContext('2d'), water.ph, 14, [waterStatus.colorClass.includes('green') ? '#34d399' : '#f59e0b', '#e5e7eb']);
+
+
+        const soilStatus = getStatus('moisture', soil.moisture);
+        document.getElementById('soilMoistureValue').textContent = `${soil.moisture}%`;
+        const soilStatusEl = document.getElementById('soilHealthStatus');
+        soilStatusEl.textContent = soilStatus.status;
+        soilStatusEl.className = `font-semibold px-2 py-1 rounded-full text-sm ${soilStatus.colorClass}`;
+
+        if (chartInstances.soilHealthGauge) chartInstances.soilHealthGauge.destroy();
+        chartInstances.soilHealthGauge = createGauge(document.getElementById('soilHealthGauge').getContext('2d'), soil.moisture, 100, [soilStatus.colorClass.includes('green') ? '#34d399' : '#f59e0b', '#e5e7eb']);
+
+        if (chartInstances.airTrendChart) chartInstances.airTrendChart.destroy();
+        chartInstances.airTrendChart = new Chart(document.getElementById('airTrendChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 24}, (_, i) => `${23-i}h ago`),
+                datasets: [{
+                    label: currentTranslations.airTrendTitle,
+                    data: appState.airTrendData,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+        
+        if (appState.weatherData.temp !== null) {
+            document.getElementById('weather-temp').textContent = `${appState.weatherData.temp}°C`;
+            document.getElementById('weather-humidity').textContent = `${appState.weatherData.humidity}%`;
+            document.getElementById('weather-desc').textContent = currentTranslations[appState.weatherData.condition];
+            document.getElementById('weather-min-max').textContent = `${appState.weatherData.minTemp}°C / ${appState.weatherData.maxTemp}°C`;
+        }
+    }
+
+    function renderGeoAdvisor() {
+        const selectedLocation = locationSelector.value;
+        const currentTranslations = translations[appState.currentLang];
+        const { soilKey, soilDetailsKey, phRangeKey, cropsKey } = geoData[selectedLocation];
+        
+        document.getElementById('geo-soil-type').textContent = currentTranslations[soilKey];
+        document.getElementById('geo-soil-details').textContent = currentTranslations[soilDetailsKey];
+        document.getElementById('geo-soil-ph').textContent = `${currentTranslations.soilPhRangeLabel} ${currentTranslations[phRangeKey]}`;
+        document.getElementById('geo-suitable-crops').textContent = currentTranslations[cropsKey];
+    }
+    
+    locationSelector.addEventListener('change', renderGeoAdvisor);
+
+    function renderAdvisor() {
+        const currentTranslations = translations[appState.currentLang];
+        const { soil, water, air } = appState.sensorData;
+        document.getElementById('advisorSoilPh').textContent = soil.ph.toFixed(1);
+        document.getElementById('advisorSoilEc').textContent = soil.ec;
+        document.getElementById('advisorWaterTurbidity').textContent = water.turbidity;
+        document.getElementById('advisorAirAqi').textContent = air.aqi;
+
+        const recommendationsContainer = document.getElementById('crop-recommendations');
+        recommendationsContainer.innerHTML = '';
+
+        const cropSuggestions = getCropSuggestions(soil, water);
+
+        if(cropSuggestions.length === 0){
+             recommendationsContainer.innerHTML = `<p class="text-gray-600 col-span-full text-center">${currentTranslations.cropNotFound}</p>`;
+             return;
+        }
+
+        cropSuggestions.forEach(crop => {
+            const card = document.createElement('div');
+            card.className = 'bg-white p-5 rounded-lg shadow-md';
+            card.innerHTML = `
+                <div class="flex items-center space-x-4">
+                    <div class="text-4xl">${crop.icon}</div>
+                    <div>
+                        <h4 class="font-bold text-lg">${crop.name}</h4>
+                        <p class="text-sm text-gray-600">${currentTranslations[crop.reasonKey]}</p>
+                    </div>
+                </div>
+            `;
+            recommendationsContainer.appendChild(card);
+        });
+    }
+    
+    function renderCropCare() {
+        const selectedCrop = cropSelector.value;
+        const currentTranslations = translations[appState.currentLang];
+        const data = cropCareData[selectedCrop];
+        
+        document.getElementById('crop-soil-type').textContent = currentTranslations[data.soilTypeKey];
+        document.getElementById('crop-ph-range').textContent = currentTranslations[data.phRangeKey];
+        document.getElementById('crop-duration').textContent = currentTranslations[data.durationKey];
+
+        const diseasesList = document.getElementById('crop-diseases');
+        diseasesList.innerHTML = '';
+        currentTranslations[data.diseasesKeys[0]].forEach(d => {
+            const li = document.createElement('li');
+            li.textContent = d;
+            diseasesList.appendChild(li);
+        });
+
+        const remediesList = document.getElementById('crop-remedies');
+        remediesList.innerHTML = '';
+        currentTranslations[data.diseasesKeys[1]].forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = r;
+            remediesList.appendChild(li);
+        });
+
+        const spraysList = document.getElementById('crop-sprays');
+        spraysList.innerHTML = '';
+        currentTranslations[data.diseasesKeys[2]].forEach(s => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            spraysList.appendChild(li);
+        });
+    }
+
+    cropSelector.addEventListener('change', renderCropCare);
+
+
+    function getCropSuggestions(soil, water) {
+        const suggestions = [];
+        const isSoilPhGood = soil.ph >= 6.0 && soil.ph < 7.5;
+        const isSoilEcLow = soil.ec < 1000;
+
+        if (isSoilPhGood && isSoilEcLow) {
+            suggestions.push({ name: 'Lettuce', icon: '🥬', reasonKey: 'lettuceReason' });
+            suggestions.push({ name: 'Carrots', icon: '🥕', reasonKey: 'carrotsReason' });
+        }
+        if (soil.ph < 6.0) {
+            suggestions.push({ name: 'Potatoes', icon: '🥔', reasonKey: 'potatoesReason' });
+            suggestions.push({ name: 'Blueberries', icon: '🫐', reasonKey: 'blueberriesReason' });
+        }
+        if (soil.ec >= 1000) {
+            suggestions.push({ name: 'Barley', icon: '🌾', reasonKey: 'barleyReason' });
+            suggestions.push({ name: 'Spinach', icon: '🌿', reasonKey: 'spinachReason' });
+        }
+         if (suggestions.length > 3) {
+            return suggestions.slice(0,3);
+        }
+        if (suggestions.length === 0 && (soil.ph > 5.0 && soil.ph < 8.0)) {
+            suggestions.push({ name: 'Corn', icon: '🌽', reasonKey: 'cornReason' });
+        }
+
+        return suggestions;
+    }
+
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatWindow = document.getElementById('chat-window');
+
+    chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        appendMessage(message, 'user');
+        chatInput.value = '';
+
+        setTimeout(() => {
+            const aiResponse = getAiResponse(message);
+            appendMessage(aiResponse, 'ai');
+        }, 1000);
+    });
+
+    function appendMessage(text, sender) {
+        const messageWrapper = document.createElement('div');
+        if (sender === 'user') {
+            messageWrapper.className = 'flex justify-end';
+            messageWrapper.innerHTML = `
+                <div class="bg-blue-100 p-3 rounded-lg max-w-xs">
+                    <p>${text}</p>
+                </div>`;
+        } else {
+            messageWrapper.className = 'flex items-start space-x-3';
+            messageWrapper.innerHTML = `
+                <div class="bg-blue-500 text-white p-3 rounded-lg flex-shrink-0">AI</div>
+                <div class="bg-gray-100 p-3 rounded-lg">
+                    <p>${text}</p>
+                </div>`;
+        }
+        chatWindow.appendChild(messageWrapper);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function getAiResponse(message) {
+        const currentTranslations = translations[appState.currentLang];
+        message = message.toLowerCase();
+        if (message.includes('crop') || message.includes('plant') || message.includes('फसल') || message.includes('पौधा')) {
+            const recommendations = getCropSuggestions(appState.sensorData.soil, appState.sensorData.water);
+            if (recommendations.length > 0) {
+                const cropList = recommendations.map(r => r.name).join(', ');
+                let responseText = currentTranslations.chatResponse1.replace('[CROP_LIST]', cropList);
+                return responseText;
+            } else {
+                return currentTranslations.chatResponse2;
+            }
+        }
+        if (message.includes('aqi') || message.includes('air') || message.includes('वायु')) {
+             const statusKey = getStatus('aqi', appState.sensorData.air.aqi).statusKey;
+             let responseText = currentTranslations.chatResponse3.replace('[AQI_VALUE]', appState.sensorData.air.aqi);
+             responseText = responseText.replace('[AQI_STATUS]', currentTranslations[statusKey]);
+             return responseText;
+        }
+         if (message.includes('soil') || message.includes('dirt') || message.includes('मृदा') || message.includes('मिट्टी')) {
+             let responseText = currentTranslations.chatResponse4.replace('[MOISTURE_VALUE]', appState.sensorData.soil.moisture);
+             responseText = responseText.replace('[PH_VALUE]', appState.sensorData.soil.ph.toFixed(1));
+             return responseText;
+        }
+        if (message.includes('hello') || message.includes('hi') || message.includes('नमस्ते')) {
+             return currentTranslations.chatResponse5;
+        }
+        return currentTranslations.chatResponse6;
+    }
+
+    function simulateDataUpdate() {
+        appState.sensorData.air.aqi = Math.max(5, Math.min(150, appState.sensorData.air.aqi + (Math.random() - 0.5) * 4));
+        appState.sensorData.water.ph = Math.max(4, Math.min(9, appState.sensorData.water.ph + (Math.random() - 0.5) * 0.2));
+        appState.sensorData.soil.moisture = Math.max(20, Math.min(80, appState.sensorData.soil.moisture + (Math.random() - 0.5) * 3));
+        appState.sensorData.soil.ec = Math.max(500, Math.min(1500, appState.sensorData.soil.ec + (Math.random() - 0.5) * 50));
+        appState.sensorData.soil.ph = Math.max(5, Math.min(8, appState.sensorData.soil.ph + (Math.random() - 0.5) * 0.1));
+
+        appState.airTrendData.shift();
+        appState.airTrendData.push(appState.sensorData.air.aqi * 0.8 + Math.random() * 5);
+        
+        if(appState.activeTab === 'dashboard') {
+            renderDashboard();
+        }
+        if(appState.activeTab === 'advisor') {
+            renderAdvisor();
+        }
+    }
+
+    navigateToTab('dashboard');
+    updateLanguage('en');
+    renderGeoAdvisor();
+    renderCropCare();
+    
+    fetchWeatherData();
+    setInterval(fetchWeatherData, 300000);
+    setInterval(simulateDataUpdate, 3000);
+});
+</script>
+
+</body>
+</html>
