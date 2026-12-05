@@ -1,0 +1,21 @@
+{
+  "name": "curd",
+  "version": "1.0.0",
+  "description": "CURD",
+  "license": "ISC",
+  "author": "code with Sk",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "nodemon index.js"
+  },
+  "dependencies": {
+    "body-parser": "^2.3.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.7.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
