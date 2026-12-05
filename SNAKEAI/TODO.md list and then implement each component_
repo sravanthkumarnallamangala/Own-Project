@@ -1,0 +1,32 @@
+# Dragon-SK Animation Enhancement TODO
+
+## 1. Create Animation System
+- [ ] Create animation_manager.py for shared animation utilities
+
+## 2. Player Animations
+- [ ] Add walking animation (scale oscillation when moving)
+- [ ] Add attack/throwing animation (rotation pulse)
+- [ ] Add idle breathing animation
+- [ ] Add hurt animation (color flash)
+
+## 3. Dragon Animations
+- [ ] Add flying/wing flapping animation (rotation)
+- [ ] Add attack animation (scale pulse)
+- [ ] Add idle breathing animation
+- [ ] Add death animation (fade out + scale)
+- [ ] Add hurt animation (color flash + shake)
+
+## 4. Fire/Projectile Effects
+- [ ] Add fire trail particles
+- [ ] Add explosion effect on dragon hit
+- [ ] Add glowing effect
+
+## 5. Environment Animations
+- [ ] Add animated trees/foliage
+- [ ] Add floating particles
+- [ ] Add atmospheric effects
+
+## 6. UI Animations
+- [ ] Add animated health bar
+- [ ] Add damage flash effect
+- [ ] Add screen shake on damage

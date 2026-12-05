@@ -1,0 +1,6 @@
+kivy>=2.1.0
+python-dotenv
+
+# Optional (desktop hand control/testing):
+# opencv-python
+# mediapipe

@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if the user is logged in
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Rules for the Ideas Lab
+    match /ideas/{ideaId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Rules for the Incubator Registry
+    match /incubator/{projectId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Rules for Deployment Hub and Tasks
+    match /deployments/{deploymentId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    match /tasks/{taskId} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}

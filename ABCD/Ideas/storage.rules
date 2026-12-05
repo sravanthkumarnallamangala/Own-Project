@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Rules for the port-hub-ae7d7.firebasestorage.app bucket
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper: Check if user is logged in
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Default rule: All files require authentication
+    match /{allPaths=**} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Specific validation for Incubator uploads
+    match /incubator/{projectId}/{fileName} {
+      allow write: if isAuthenticated()
+                   // Limit file size to 100MB to prevent abuse
+                   && request.resource.size < 100 * 1024 * 1024
+                   // Only allow specific project-related extensions (case-insensitive)
+                   && fileName.matches('(?i).+\\.(ppt|pptx|zip|pdf|docx|png|jpg)$');
+    }
+  }
+}

@@ -1,0 +1,91 @@
+<!-- <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="./index.css">
+  </head>
+  <body>
+    <div class="searchBar">
+      <div class =border border-1 border-white SearchbarparenDiv></div>
+        <input type=""text" class="inputfield">
+        <image src="./search.png" alt="" width=""35px class="searchIcon"></image>
+      </div>
+    </div>
+    <div></div>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
+  </body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Weather Dashboard</title>
+    <link rel="stylesheet" href="index.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-overlay"></div>
+    
+    <div class="app-container">
+        <header class="search-section">
+            <div class="search-bar">
+                <input type="text" id="city-input" placeholder="Search City...">
+                <span class="search-icon" id="search-btn">🔍</span>
+            </div>
+        </header>
+
+        <main class="grid-container">
+            <section class="glass-card main-weather">
+                <h1 class="city-name" id="city-name">Loading...</h1>
+                <div class="degree" id="temp">--°C</div>
+                <p class="sky-desc" id="sky-desc">--</p>
+                <div class="meta-data">
+                    <p id="current-date">--</p>
+                </div>
+            </section>
+
+            <section class="glass-card forecast-5day">
+                <h3 class="card-title">Coming 5 Days</h3>
+                <div class="forecast-list" id="forecast-list">
+                    <!-- Forecast items will be injected here -->
+                </div>
+            </section>
+
+            <div class="metrics-row">
+                <div class="glass-card metric">💧 Humidity <br> <strong id="humidity">--</strong></div>
+                <div class="glass-card metric">💨 Wind Speed <br> <strong id="wind">--</strong></div>
+                <div class="glass-card metric">🌡️ Pressure <br> <strong id="pressure">--</strong></div>
+                <div class="glass-card metric">👁️ Visibility <br> <strong id="visibility">--</strong></div>
+            </div>
+
+            <section class="glass-card aqi-card">
+                <h3 class="card-title">Air Quality Index (AQI)</h3>
+                <div class="aqi-flex" id="aqi-container">
+                    <div class="aqi-stat" id="aqi-val">--</div>
+                </div>
+            </section>
+
+            <section class="glass-card sun-card">
+                <h3 class="card-title">Sunrise & Sunset</h3>
+                <div class="sun-flex">
+                    <div class="sun-item">☀️ Sunrise <br> <span id="sunrise">--</span></div>
+                    <div class="sun-item">🌙 Sunset <br> <span id="sunset">--</span></div>
+                </div>
+            </section>
+
+            <section class="glass-card hourly-card">
+                <h3 class="card-title">Today</h3>
+                <div class="hourly-scroll" id="hourly-scroll">
+                    <!-- Hourly items will be injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="index.js"></script>
+</body>
+</html>

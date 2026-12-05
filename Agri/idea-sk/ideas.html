@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Portal | Innovation System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #050a18;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .blob {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            background: linear-gradient(180deg, rgba(79, 70, 229, 0.15) 0%, rgba(124, 58, 237, 0.15) 100%);
+            filter: blur(100px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: move 30s infinite alternate;
+        }
+
+        .blob-2 {
+            width: 500px;
+            height: 500px;
+            background: linear-gradient(180deg, rgba(236, 72, 153, 0.1) 0%, rgba(244, 63, 94, 0.1) 100%);
+            right: -100px;
+            bottom: -100px;
+            animation: move 35s infinite alternate-reverse;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%) rotate(0deg); }
+            to { transform: translate(30%, 30%) rotate(360deg); }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-hover:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .active-nav {
+            background: rgba(99, 102, 241, 0.2);
+            border-left: 4px solid #818cf8;
+            color: #818cf8;
+        }
+
+        .section-transition {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .custom-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px 16px;
+            outline: none;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .custom-input:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.1);
+        }
+
+        select option {
+            background-color: #0f172a;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative">
+
+    <div class="blob"></div>
+    <div class="blob blob-2"></div>
+
+    <!-- Login View -->
+    <div id="loginView" class="min-h-screen flex items-center justify-center p-6 transition-opacity duration-500">
+        <div class="glass w-full max-w-md rounded-[2.5rem] shadow-2xl p-10 relative z-10">
+            <div class="flex flex-col items-center -mt-24 mb-10">
+                <img id="loginProfilePic" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-1.2.1&auto=format&fit=crop&w=250&q=80" class="w-[130px] h-[130px] rounded-full relative z-10 border-4 border-indigo-500/50 shadow-2xl object-cover" alt="User">
+                <h1 class="text-3xl font-extrabold text-white mt-6 tracking-tight">Access Portal</h1>
+                <p class="text-indigo-200/60 text-sm mt-1">Identity Verification Required</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-6">
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-indigo-200 uppercase tracking-widest ml-1">Username</label>
+                    <input type="text" id="loginUsername" required class="w-full custom-input" placeholder="Enter identifier">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-indigo-200 uppercase tracking-widest ml-1">Security Key</label>
+                    <input type="password" id="loginPassword" required class="w-full custom-input" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-600/20">Initialize Session</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application View -->
+    <div id="dashboardView" class="hidden min-h-screen flex transition-opacity duration-500">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-72 glass border-r border-white/10 flex flex-col p-6 fixed h-full z-20">
+            <div class="flex items-center gap-3 px-2 mb-10">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-bold text-xl">I</div>
+                <span class="font-bold text-xl tracking-tight uppercase">Ideas Lab</span>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+                <button onclick="switchTab('overview')" id="nav-overview" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover active-nav text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                    Dashboard
+                </button>
+                <button onclick="switchTab('ideas')" id="nav-ideas" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                    Ideas Lab
+                </button>
+                <button onclick="switchTab('incubator')" id="nav-incubator" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                    Incubator
+                </button>
+                <button onclick="switchTab('tasks')" id="nav-tasks" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                    Task's
+                </button>
+                <button onclick="switchTab('uploads')" id="nav-uploads" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                    Deployment Hub
+                </button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all glass-hover text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    Settings
+                </button>
+            </nav>
+
+            <div class="mt-auto border-t border-white/10 pt-6">
+                <button onclick="handleLogout()" class="w-full flex items-center gap-4 px-4 py-3 rounded-xl text-red-400 glass-hover transition-all text-sm font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    Logout Session
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 ml-72 p-10 overflow-y-auto min-h-screen">
+            
+            <header class="flex justify-between items-center mb-10">
+                <div>
+                    <h2 id="tabTitle" class="text-3xl font-bold tracking-tight">System Overview</h2>
+                    <p id="tabSubtitle" class="text-indigo-200/50 mt-1">Real-time status of your innovation ecosystem.</p>
+                </div>
+                <div class="flex items-center gap-4 glass px-4 py-2 rounded-2xl">
+                    <div class="text-right">
+                        <p id="headerName" class="text-sm font-bold">Dr. Jane Doe</p>
+                        <p class="text-xs text-indigo-400">Project Architect</p>
+                    </div>
+                    <img id="navProfilePic" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-1.2.1&auto=format&fit=crop&w=50&q=50" class="w-10 h-10 rounded-lg object-cover border border-white/10">
+                </div>
+            </header>
+
+            <!-- DASHBOARD SECTION -->
+            <div id="content-overview" class="section-transition space-y-10">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass p-6 rounded-3xl">
+                        <p class="text-indigo-300 text-sm font-semibold mb-2 uppercase tracking-wider">LIVE PROJECTS</p>
+                        <h3 class="text-4xl font-bold" id="dashLive">0</h3>
+                        <p class="text-[10px] text-white/30 mt-1">From Deployment Hub</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl">
+                        <p class="text-indigo-300 text-sm font-semibold mb-2 uppercase tracking-wider">COMPLETED</p>
+                        <h3 class="text-4xl font-bold text-green-400" id="dashComplete">0</h3>
+                        <p class="text-[10px] text-white/30 mt-1">From Incubator</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl">
+                        <p class="text-indigo-300 text-sm font-semibold mb-2 uppercase tracking-wider">PENDING</p>
+                        <h3 class="text-4xl font-bold text-yellow-400" id="dashPending">0</h3>
+                        <p class="text-[10px] text-white/30 mt-1">From Ideas Lab</p>
+                    </div>
+                </div>
+
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <div class="flex justify-between items-center mb-6">
+                        <h4 class="text-xl font-bold">Innovation Lifecycle Tracker</h4>
+                        <p class="text-xs text-indigo-300 font-bold uppercase tracking-widest">Live Sync Enabled</p>
+                    </div>
+                    <div class="h-[350px] w-full">
+                        <canvas id="projectChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IDEAS LAB SECTION -->
+            <div id="content-ideas" class="hidden section-transition space-y-8">
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <h3 class="text-2xl font-bold mb-6">Manifest New Idea</h3>
+                    <form onsubmit="addIdea(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Project Name</label>
+                            <input type="text" id="ideaName" required class="w-full custom-input" placeholder="e.g. Neural Nexus">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Deadline</label>
+                            <input type="date" id="ideaDeadline" required class="w-full custom-input">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Project Photo</label>
+                            <input type="file" id="ideaPhoto" accept="image/*" class="w-full custom-input text-xs file:bg-indigo-500/10 file:text-indigo-400 file:border-0 file:rounded file:px-2">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Project Place / Department</label>
+                            <input type="text" id="ideaPlace" required class="w-full custom-input" placeholder="e.g. Lab B, R&D HQ">
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Problem Statement & Vision</label>
+                            <textarea id="ideaProblem" rows="1" class="w-full custom-input" placeholder="Define the core challenge..."></textarea>
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Detailed Description</label>
+                            <textarea id="ideaDescription" rows="3" class="w-full custom-input" placeholder="Elaborate on the project details..."></textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Type</label>
+                                <select id="ideaType" class="w-full custom-input">
+                                    <option>Software</option>
+                                    <option>Hardware</option>
+                                    <option>Hybrid</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Initial Status</label>
+                                <select id="ideaStatus" class="w-full custom-input">
+                                    <option>Drafting</option>
+                                    <option>Researching</option>
+                                    <option>Reviewing</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Resource Links (URLs)</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="url" id="ideaYoutube" class="custom-input text-[10px]" placeholder="YouTube">
+                                <input type="url" id="ideaInsta" class="custom-input text-[10px]" placeholder="Insta">
+                                <input type="url" id="ideaGoogle" class="custom-input text-[10px]" placeholder="Cloud">
+                            </div>
+                        </div>
+                        <div class="md:col-span-2 text-right">
+                            <button type="submit" class="bg-indigo-600 px-10 py-3.5 rounded-2xl font-bold hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/20">Manifest Concept</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="ideasContainer" class="card-grid pb-20">
+                    <!-- Dynamic Ideas -->
+                </div>
+            </div>
+
+            <!-- INCUBATOR SECTION -->
+            <div id="content-incubator" class="hidden section-transition space-y-8">
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
+                        <h3 class="text-2xl font-bold">Incubator Registry</h3>
+                        <div class="text-right w-full md:w-auto">
+                            <p class="text-[10px] text-indigo-300 font-bold mb-1 uppercase tracking-widest">Global Storage Usage</p>
+                            <div class="w-full md:w-48 bg-white/5 h-2 rounded-full overflow-hidden">
+                                <div class="bg-indigo-500 w-[42%] h-full transition-all duration-500" id="incubatorStorageBar"></div>
+                            </div>
+                            <p class="text-[10px] text-white/40 mt-1"><span id="storageUsed">4.2</span> GB / 10.0 GB Limit</p>
+                        </div>
+                    </div>
+                    
+                    <form onsubmit="addIncubatorProject(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Project Name</label>
+                            <input type="text" id="incName" required class="w-full custom-input" placeholder="Project being incubated...">
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Project Image / Blueprint Photo</label>
+                            <input type="file" id="incPhoto" accept="image/*" class="w-full custom-input text-xs file:bg-indigo-500/10 file:text-indigo-400 file:border-0 file:rounded file:px-2">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">PPT Slideshow</label>
+                            <input type="file" id="incPpt" class="custom-input w-full file:bg-white/5 file:border-0 file:text-white file:text-xs">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Technical Documentation</label>
+                            <input type="file" id="incDoc" class="custom-input w-full file:bg-white/5 file:border-0 file:text-white file:text-xs">
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Resource Links (YouTube, Insta, Google)</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="url" id="incYoutube" class="custom-input text-[10px]" placeholder="YouTube URL">
+                                <input type="url" id="incInsta" class="custom-input text-[10px]" placeholder="Instagram URL">
+                                <input type="url" id="incGoogle" class="custom-input text-[10px]" placeholder="Google/Cloud Link">
+                            </div>
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Source Directory (ZIP/Folder)</label>
+                            <input type="file" id="incSrc" class="custom-input w-full file:bg-white/5 file:border-0 file:text-white file:text-xs">
+                        </div>
+                        <div class="md:col-span-2 text-right">
+                            <button type="submit" class="bg-indigo-600 px-8 py-3 rounded-2xl font-bold hover:bg-indigo-500 transition-all">Register Incubation</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="incubatorList" class="card-grid pb-20">
+                    <!-- Dynamic Incubator Cards -->
+                </div>
+            </div>
+
+            <!-- TASKS SECTION -->
+            <div id="content-tasks" class="hidden section-transition space-y-8">
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <h3 class="text-2xl font-bold mb-6">Daily Mission Log</h3>
+                    <form onsubmit="addTask(event)" class="flex flex-col md:flex-row gap-4">
+                        <input type="text" id="taskInput" required class="flex-1 custom-input" placeholder="Describe the daily objective...">
+                        <div class="flex gap-4">
+                            <input type="time" id="taskTime" required class="w-full md:w-32 custom-input">
+                            <input type="date" id="taskDate" required class="w-full md:w-44 custom-input">
+                            <button type="submit" class="bg-indigo-600 px-8 rounded-xl font-bold hover:bg-indigo-500 transition-all">Add</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="taskList" class="space-y-4 pb-20">
+                    <!-- Dynamic Tasks -->
+                </div>
+            </div>
+
+            <!-- DEPLOYMENT HUB SECTION -->
+            <div id="content-uploads" class="hidden section-transition space-y-8">
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <h3 class="text-2xl font-bold mb-8">New Deployment Protocol</h3>
+                    <form onsubmit="addDeployment(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Target Project Name</label>
+                            <input type="text" id="depName" required class="w-full custom-input" placeholder="Identifier for this release...">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Public Deployed URL</label>
+                            <input type="url" id="depUrl" required class="w-full custom-input" placeholder="https://app.example.com">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">GitHub Repository</label>
+                            <input type="url" id="depGithub" class="w-full custom-input" placeholder="https://github.com/user/project">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Engine Type</label>
+                                <select id="depEngine" class="custom-input w-full">
+                                    <option>Frontend</option>
+                                    <option>Backend</option>
+                                    <option>Full-Stack</option>
+                                    <option>Mobile App</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Architecture</label>
+                                <select id="depArch" class="custom-input w-full">
+                                    <option>Dynamic</option>
+                                    <option>Static</option>
+                                    <option>Serverless</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-indigo-200 uppercase tracking-widest">Asset Uploads (Photos/Videos)</label>
+                            <input type="file" multiple class="custom-input w-full file:bg-white/5 file:border-0 file:text-white file:text-xs">
+                        </div>
+                        <div class="md:col-span-2 text-right pt-4">
+                            <button type="submit" class="bg-indigo-600 px-10 py-3.5 rounded-2xl font-bold hover:bg-indigo-500 shadow-xl shadow-indigo-600/10">Execute Deployment</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="deploymentList" class="card-grid pb-20">
+                    <!-- Dynamic Deployment Cards -->
+                </div>
+            </div>
+
+            <!-- SETTINGS SECTION -->
+            <div id="content-settings" class="hidden section-transition space-y-8 pb-20">
+                <div class="glass p-10 rounded-[2.5rem]">
+                    <h3 class="text-2xl font-bold mb-10">System Configuration</h3>
+                    
+                    <div class="space-y-12">
+                        <!-- Profile -->
+                        <div class="flex flex-col md:flex-row items-center gap-10">
+                            <div class="relative group">
+                                <img id="settingsProfilePic" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-1.2.1&auto=format&fit=crop&w=150&q=80" class="w-32 h-32 rounded-[2.5rem] object-cover border-4 border-indigo-500/20 group-hover:border-indigo-500 transition-all">
+                                <button onclick="document.getElementById('photoInput').click()" class="absolute inset-0 bg-black/60 rounded-[2.5rem] opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity cursor-pointer text-white">
+                                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <span class="text-[10px] font-bold">CHANGE PHOTO</span>
+                                </button>
+                                <input type="file" id="photoInput" class="hidden" accept="image/*" onchange="updateProfilePhoto(event)">
+                            </div>
+                            <div class="flex-1 space-y-6 w-full">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold text-white/40 tracking-widest uppercase">Display Name</label>
+                                        <input type="text" id="settingName" value="Dr. Jane Doe" class="w-full custom-input">
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold text-white/40 tracking-widest uppercase">System Email</label>
+                                        <input type="email" id="settingEmail" value="jane.doe@innovation.lab" class="w-full custom-input">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-10 border-t border-white/5">
+                            <h4 class="text-lg font-bold mb-2">Connected Platforms & Portfolio</h4>
+                            <p class="text-xs text-white/30 mb-6 uppercase tracking-widest">Secure External Link Management</p>
+                            
+                            <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                                <input type="text" id="linkTitle" class="flex-1 custom-input" placeholder="Platform Name (e.g. LinkedIn)">
+                                <input type="url" id="linkUrl" class="flex-1 custom-input" placeholder="https://link.com/profile">
+                                <button onclick="addWebLink()" class="bg-indigo-600 px-8 py-3 rounded-xl font-bold hover:bg-indigo-500 transition-all">Add Platform</button>
+                            </div>
+
+                            <div id="linkList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div class="glass px-5 py-4 rounded-2xl flex items-center justify-between group">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-2 h-2 rounded-full bg-indigo-500 shadow-[0_0_10px_#6366f1]"></div>
+                                        <span class="text-sm font-bold">Personal Portfolio</span>
+                                    </div>
+                                    <button onclick="this.closest('.glass').remove()" class="text-white/20 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-10 border-t border-white/5">
+                            <h4 class="text-lg font-bold mb-6">Credential Management</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-white/40 tracking-widest uppercase">New Security Key</label>
+                                    <input type="password" class="w-full custom-input" placeholder="••••••••">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-white/40 tracking-widest uppercase">Confirm Key</label>
+                                    <input type="password" class="w-full custom-input" placeholder="••••••••">
+                                </div>
+                            </div>
+                            <div class="mt-10 flex flex-wrap gap-4">
+                                <button onclick="saveSettings()" class="bg-indigo-600 px-10 py-4 rounded-2xl font-bold hover:bg-indigo-500 shadow-xl shadow-indigo-600/20">Apply Global Changes</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 right-10 glass px-8 py-4 rounded-2xl shadow-2xl transform translate-y-32 transition-transform duration-500 z-[100] border-l-4 border-indigo-500">
+        <p id="toastMessage" class="font-bold text-sm">Action Confirmed</p>
+    </div>
+
+    <script>
+        // State Arrays
+        let projectsIdeas = [];
+        let projectsIncubator = [];
+        let projectsDeployments = [];
+        let taskCounter = 1;
+        let projectChart = null;
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            document.getElementById('headerName').innerText = username;
+            document.getElementById('settingName').value = username;
+            
+            document.getElementById('loginView').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loginView').classList.add('hidden');
+                document.getElementById('dashboardView').classList.remove('hidden');
+                document.getElementById('dashboardView').style.opacity = '1';
+                initChart();
+                refreshDashboard();
+                showToast(`Session Initialized: ${username}`);
+            }, 500);
+        }
+
+        function handleLogout() {
+            document.getElementById('dashboardView').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('dashboardView').classList.add('hidden');
+                document.getElementById('loginView').classList.remove('hidden');
+                document.getElementById('loginView').style.opacity = '1';
+                document.getElementById('loginUsername').value = '';
+                document.getElementById('loginPassword').value = '';
+                showToast("Identity Terminated. Session Secured.");
+            }, 500);
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('projectChart').getContext('2d');
+            if (projectChart) projectChart.destroy();
+            
+            projectChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Live (Deployed)', 'Completed (Incubating)', 'Pending (Ideas)'],
+                    datasets: [{
+                        label: 'Project Velocity',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#6366f1', '#10b981', '#f59e0b'],
+                        borderRadius: 16,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: 'rgba(255,255,255,0.3)', precision: 0 } },
+                        x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.6)' } }
+                    }
+                }
+            });
+        }
+
+        function refreshDashboard() {
+            const liveCount = projectsDeployments.length;
+            const completeCount = projectsIncubator.length;
+            const pendingCount = projectsIdeas.length;
+
+            document.getElementById('dashLive').innerText = liveCount;
+            document.getElementById('dashComplete').innerText = completeCount;
+            document.getElementById('dashPending').innerText = pendingCount;
+
+            if (projectChart) {
+                projectChart.data.datasets[0].data = [liveCount, completeCount, pendingCount];
+                projectChart.update();
+            }
+        }
+
+        function switchTab(tabId) {
+            const sections = ['overview', 'ideas', 'incubator', 'tasks', 'uploads', 'settings'];
+            const titles = {
+                overview: { t: "System Overview", s: "Live status of your innovation ecosystem." },
+                ideas: { t: "Ideas Lab", s: "Register and manage new project concepts." },
+                incubator: { t: "Incubator Hub", s: "Repository for multiple incubating projects." },
+                tasks: { t: "Mission Control", s: "Track daily objectives sequentially." },
+                uploads: { t: "Deployment Hub", s: "Live hosting and multi-project deployment logs." },
+                settings: { t: "System Settings", s: "Configure identity, security, and web presence." }
+            };
+
+            document.getElementById('tabTitle').innerText = titles[tabId].t;
+            document.getElementById('tabSubtitle').innerText = titles[tabId].s;
+
+            sections.forEach(s => {
+                const el = document.getElementById(`content-${s}`);
+                const nav = document.getElementById(`nav-${s}`);
+                if (s === tabId) {
+                    el.classList.remove('hidden');
+                    nav.classList.add('active-nav');
+                } else {
+                    el.classList.add('hidden');
+                    nav.classList.remove('active-nav');
+                }
+            });
+            
+            if (tabId === 'overview') {
+                setTimeout(initChart, 100);
+                setTimeout(refreshDashboard, 200);
+            }
+        }
+
+        // --- IDEAS LAB ---
+        function addIdea(e) {
+            e.preventDefault();
+            const id = Date.now();
+            const photoFile = document.getElementById('ideaPhoto').files[0];
+            const idea = {
+                id,
+                name: document.getElementById('ideaName').value,
+                place: document.getElementById('ideaPlace').value,
+                problem: document.getElementById('ideaProblem').value,
+                description: document.getElementById('ideaDescription').value,
+                deadline: document.getElementById('ideaDeadline').value,
+                type: document.getElementById('ideaType').value,
+                status: document.getElementById('ideaStatus').value,
+                youtube: document.getElementById('ideaYoutube').value,
+                insta: document.getElementById('ideaInsta').value,
+                google: document.getElementById('ideaGoogle').value,
+                photo: photoFile ? URL.createObjectURL(photoFile) : null
+            };
+            
+            projectsIdeas.push(idea);
+            renderIdeas();
+            refreshDashboard();
+            e.target.reset();
+            showToast("New idea manifested in system.");
+        }
+
+        function renderIdeas() {
+            const container = document.getElementById('ideasContainer');
+            container.innerHTML = '';
+            projectsIdeas.forEach(idea => {
+                const cardHtml = `
+                    <div class="glass rounded-[2.5rem] relative group animate-fade-in hover:-translate-y-2 transition-all overflow-hidden flex flex-col">
+                        ${idea.photo ? `<img src="${idea.photo}" class="w-full h-40 object-cover opacity-60 group-hover:opacity-100 transition-opacity">` : `<div class="w-full h-40 bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-bold">No Concept Visual</div>`}
+                        <div class="p-8 flex-1 flex flex-col">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="text-xl font-bold">${idea.name}</h3>
+                                <span class="bg-indigo-500/20 text-indigo-400 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-indigo-500/20">${idea.status}</span>
+                            </div>
+                            <div class="flex items-center gap-2 mb-4">
+                                <span class="text-xs font-bold text-white/30 uppercase">${idea.type}</span>
+                                <span class="text-xs text-indigo-400 font-bold">• Due ${idea.deadline}</span>
+                            </div>
+                            <div class="flex items-center gap-2 mb-4 text-xs font-bold text-white/50">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                ${idea.place}
+                            </div>
+                            <div class="space-y-4 mb-8">
+                                <div>
+                                    <p class="text-[10px] font-bold text-indigo-200 uppercase tracking-widest mb-1 opacity-50">Vision Statement</p>
+                                    <p class="text-white/70 text-sm leading-relaxed line-clamp-2">${idea.problem}</p>
+                                </div>
+                            </div>
+                            <!-- Social Icons for Idea -->
+                            <div class="flex gap-4 mb-6">
+                                ${idea.youtube ? `<a href="${idea.youtube}" target="_blank" class="text-white/30 hover:text-red-500"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg></a>` : ''}
+                                ${idea.insta ? `<a href="${idea.insta}" target="_blank" class="text-white/30 hover:text-pink-500"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.332 3.608 1.308.975.975 1.245 2.242 1.308 3.607.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.332 2.633-1.308 3.608-.975.975-2.242 1.245-3.607 1.308-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.332-3.608-1.308-.975-.975-1.245-2.242-1.308-3.607-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.062-1.366.332-2.633 1.308-3.608.975-.975 2.242-1.245 3.607-1.308 1.266-.058 1.646-.07 4.85-.07zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072s3.667-.014 4.947-.072c4.358-.2 6.78-2.618 6.98-6.98.058-1.281.072-1.689.072-4.948s-.014-3.667-.072-4.947c-.2-4.358-2.618-6.78-6.98-6.98-1.281-.058-1.69-.072-4.949-.072zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a>` : ''}
+                                ${idea.google ? `<a href="${idea.google}" target="_blank" class="text-white/30 hover:text-blue-500"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></a>` : ''}
+                            </div>
+                            <div class="mt-auto flex gap-3 border-t border-white/5 pt-6">
+                                <button onclick="removeIdea(${idea.id})" class="ml-auto text-white/10 hover:text-red-400 transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        function removeIdea(id) {
+            const idea = projectsIdeas.find(i => i.id === id);
+            if (idea && idea.photo) URL.revokeObjectURL(idea.photo);
+            projectsIdeas = projectsIdeas.filter(i => i.id !== id);
+            renderIdeas();
+            refreshDashboard();
+            showToast("Idea removed.");
+        }
+
+        // --- INCUBATOR ---
+        function addIncubatorProject(e) {
+            e.preventDefault();
+            const id = Date.now();
+            const name = document.getElementById('incName').value;
+            
+            const photoFile = document.getElementById('incPhoto').files[0];
+            const pptFile = document.getElementById('incPpt').files[0];
+            const docFile = document.getElementById('incDoc').files[0];
+            const srcFile = document.getElementById('incSrc').files[0];
+
+            const project = { 
+                id, 
+                name,
+                youtube: document.getElementById('incYoutube').value,
+                insta: document.getElementById('incInsta').value,
+                google: document.getElementById('incGoogle').value,
+                photo: photoFile ? URL.createObjectURL(photoFile) : null,
+                ppt: pptFile ? { url: URL.createObjectURL(pptFile), name: pptFile.name } : null,
+                doc: docFile ? { url: URL.createObjectURL(docFile), name: docFile.name } : null,
+                src: srcFile ? { url: URL.createObjectURL(srcFile), name: srcFile.name } : null
+            };
+
+            projectsIncubator.push(project);
+            renderIncubator();
+            refreshDashboard();
+            e.target.reset();
+            showToast(`Incubating: ${project.name}`);
+        }
+
+        function renderIncubator() {
+            const container = document.getElementById('incubatorList');
+            container.innerHTML = '';
+            projectsIncubator.forEach(p => {
+                const cardHtml = `
+                    <div class="glass rounded-[2.5rem] relative animate-fade-in group overflow-hidden flex flex-col">
+                        ${p.photo ? `<img src="${p.photo}" class="w-full h-48 object-cover opacity-80 group-hover:opacity-100 transition-all">` : `<div class="w-full h-48 bg-pink-500/10 flex items-center justify-center text-pink-400 font-bold uppercase tracking-tighter">Visual Asset Missing</div>`}
+                        <div class="p-8 flex-1 flex flex-col">
+                            <div class="flex justify-between items-start mb-6">
+                                <h4 class="text-xl font-bold">${p.name}</h4>
+                                <div class="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                                </div>
+                            </div>
+                            
+                            <!-- Project Links (Incubator) -->
+                            <div class="flex gap-3 mb-6 border-b border-white/5 pb-4">
+                                ${p.youtube ? `<a href="${p.youtube}" target="_blank" class="w-8 h-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg></a>` : ''}
+                                ${p.insta ? `<a href="${p.insta}" target="_blank" class="w-8 h-8 rounded-lg bg-pink-500/10 text-pink-500 flex items-center justify-center hover:bg-pink-500 hover:text-white transition-all"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.332 3.608 1.308.975.975 1.245 2.242 1.308 3.607.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.332 2.633-1.308 3.608-.975.975-2.242 1.245-3.607 1.308-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.332-3.608-1.308-.975-.975-1.245-2.242-1.308-3.607-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.062-1.366.332-2.633 1.308-3.608.975-.975 2.242-1.245 3.607-1.308 1.266-.058 1.646-.07 4.85-.07zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072s3.667-.014 4.947-.072c4.358-.2 6.78-2.618 6.98-6.98.058-1.281.072-1.689.072-4.948s-.014-3.667-.072-4.947c-.2-4.358-2.618-6.78-6.98-6.98-1.281-.058-1.69-.072-4.949-.072zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a>` : ''}
+                                ${p.google ? `<a href="${p.google}" target="_blank" class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></a>` : ''}
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between glass-hover p-3 rounded-xl">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-pink-500/20 text-pink-400 flex items-center justify-center font-bold text-xs">PPT</div>
+                                        <span class="text-xs font-bold text-white/60 tracking-wider uppercase">Slideshow</span>
+                                    </div>
+                                    ${p.ppt ? `<a href="${p.ppt.url}" download="${p.ppt.name}" class="text-[10px] text-indigo-400 font-bold hover:underline uppercase">Download</a>` : `<span class="text-[10px] text-white/20 uppercase font-bold">None</span>`}
+                                </div>
+                                <div class="flex items-center justify-between glass-hover p-3 rounded-xl">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs">DOC</div>
+                                        <span class="text-xs font-bold text-white/60 tracking-wider uppercase">Tech Docs</span>
+                                    </div>
+                                    ${p.doc ? `<a href="${p.doc.url}" download="${p.doc.name}" class="text-[10px] text-indigo-400 font-bold hover:underline uppercase">Download</a>` : `<span class="text-[10px] text-white/20 uppercase font-bold">None</span>`}
+                                </div>
+                                <div class="flex items-center justify-between glass-hover p-3 rounded-xl">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-yellow-500/20 text-yellow-400 flex items-center justify-center font-bold text-xs">SRC</div>
+                                        <span class="text-xs font-bold text-white/60 tracking-wider uppercase">Source</span>
+                                    </div>
+                                    ${p.src ? `<a href="${p.src.url}" download="${p.src.name}" class="text-[10px] text-indigo-400 font-bold hover:underline uppercase">Download</a>` : `<span class="text-[10px] text-white/20 uppercase font-bold">None</span>`}
+                                </div>
+                            </div>
+                            <div class="mt-8 pt-6 border-t border-white/5 flex justify-between items-center">
+                                <p class="text-[10px] text-white/20 uppercase tracking-widest font-bold">Incubation Phase</p>
+                                <button onclick="removeIncubator(${p.id})" class="text-red-400/30 hover:text-red-400 transition-colors text-xs font-bold uppercase tracking-tighter">Terminate</button>
+                            </div>
+                        </div>
+                    </div>`;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        function removeIncubator(id) {
+            const project = projectsIncubator.find(p => p.id === id);
+            if (project) {
+                if (project.photo) URL.revokeObjectURL(project.photo);
+                if (project.ppt) URL.revokeObjectURL(project.ppt.url);
+                if (project.doc) URL.revokeObjectURL(project.doc.url);
+                if (project.src) URL.revokeObjectURL(project.src.url);
+            }
+            projectsIncubator = projectsIncubator.filter(p => p.id !== id);
+            renderIncubator();
+            refreshDashboard();
+            showToast("Incubation session ended.");
+        }
+
+        // --- DEPLOYMENT HUB ---
+        function addDeployment(e) {
+            e.preventDefault();
+            const id = Date.now();
+            const deployment = {
+                id,
+                name: document.getElementById('depName').value,
+                url: document.getElementById('depUrl').value,
+                engine: document.getElementById('depEngine').value,
+                arch: document.getElementById('depArch').value
+            };
+            projectsDeployments.push(deployment);
+            renderDeployments();
+            refreshDashboard();
+            e.target.reset();
+            showToast(`Execution Successful: ${deployment.name}`);
+        }
+
+        function renderDeployments() {
+            const container = document.getElementById('deploymentList');
+            container.innerHTML = '';
+            projectsDeployments.forEach(d => {
+                const cardHtml = `
+                    <div class="glass p-8 rounded-[2.5rem] relative animate-fade-in hover:shadow-indigo-500/10 transition-all border-b-2 border-indigo-500/20 group">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h4 class="text-xl font-bold">${d.name}</h4>
+                                <p class="text-[10px] text-indigo-300 font-bold uppercase tracking-widest mt-1">${d.engine} • ${d.arch}</p>
+                            </div>
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        </div>
+                        <div class="space-y-3 mb-8">
+                            <a href="${d.url}" target="_blank" class="flex items-center gap-3 glass-hover p-3 rounded-xl text-xs font-bold text-white/70 hover:text-white transition-all">
+                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                                Open Deployment
+                            </a>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+                                <div class="bg-indigo-500 w-full h-full"></div>
+                            </div>
+                        </div>
+                        <button onclick="removeDeployment(${d.id})" class="absolute -top-2 -right-2 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>`;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        function removeDeployment(id) {
+            projectsDeployments = projectsDeployments.filter(d => d.id !== id);
+            renderDeployments();
+            refreshDashboard();
+            showToast("Deployment terminated.");
+        }
+
+        // --- TASKS ---
+        function addTask(e) {
+            e.preventDefault();
+            const name = document.getElementById('taskInput').value;
+            const time = document.getElementById('taskTime').value;
+            const date = document.getElementById('taskDate').value;
+            
+            const taskHtml = `
+                <div class="glass p-6 rounded-3xl flex items-center justify-between glass-hover transition-all animate-fade-in">
+                    <div class="flex items-center gap-6">
+                        <div class="w-12 h-12 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center font-bold border border-indigo-500/20">#${taskCounter++}</div>
+                        <div>
+                            <h4 class="font-bold text-lg">${name}</h4>
+                            <p class="text-xs text-white/40 tracking-widest font-bold uppercase">${date} AT ${time}</p>
+                        </div>
+                    </div>
+                    <button class="text-white/20 hover:text-red-400 transition-colors" onclick="this.closest('.glass').remove()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                </div>`;
+            document.getElementById('taskList').insertAdjacentHTML('afterbegin', taskHtml);
+            document.getElementById('taskInput').value = '';
+            showToast("Sequential task logged.");
+        }
+
+        // --- SETTINGS & PROFILE ---
+        function addWebLink() {
+            const title = document.getElementById('linkTitle').value;
+            const url = document.getElementById('linkUrl').value;
+            if(!title || !url) return;
+            const linkHtml = `
+                <div class="glass px-5 py-4 rounded-2xl flex items-center justify-between group animate-fade-in border border-white/5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_10px_#6366f1]"></div>
+                        <span class="text-sm font-bold text-white/80">${title}</span>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-white/10 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>`;
+            document.getElementById('linkList').insertAdjacentHTML('beforeend', linkHtml);
+            document.getElementById('linkTitle').value = '';
+            document.getElementById('linkUrl').value = '';
+            showToast("Connectivity synced.");
+        }
+
+        function updateProfilePhoto(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const url = event.target.result;
+                    document.getElementById('loginProfilePic').src = url;
+                    document.getElementById('navProfilePic').src = url;
+                    document.getElementById('settingsProfilePic').src = url;
+                    showToast("ID Profile Visual Refreshed.");
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveSettings() {
+            const name = document.getElementById('settingName').value;
+            document.getElementById('headerName').innerText = name;
+            showToast("System preferences successfully updated.");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = msg;
+            toast.classList.remove('translate-y-32');
+            setTimeout(() => toast.classList.add('translate-y-32'), 3000);
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            const x = e.clientX / window.innerWidth;
+            const y = e.clientY / window.innerHeight;
+            document.querySelectorAll('.blob').forEach((blob, i) => {
+                const speed = (i + 1) * 25;
+                blob.style.transform = `translate(${x * speed}px, ${y * speed}px)`;
+            });
+        });
+    </script>
+</body>
+</html>

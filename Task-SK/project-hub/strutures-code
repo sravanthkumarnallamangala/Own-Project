@@ -1,0 +1,30 @@
+project-hub/
+│
+├── index.html
+├── package.json
+│
+├── src/
+│   ├── main.js
+│   ├── router.js
+│   ├── state.js
+│
+│   ├── components/
+│   │   ├── Sidebar.js
+│   │   └── Card.js
+│
+│   ├── pages/
+│   │   ├── Login.js
+│   │   ├── Dashboard.js
+│   │   ├── Ideas.js
+│   │   ├── Projects.js
+│   │   └── Tasks.js
+│
+│   ├── services/
+│   │   └── storage.js
+│
+│   ├── utils/
+│   │   └── helpers.js
+│
+│   └── assets/
+│       └── styles/
+│           └── main.css

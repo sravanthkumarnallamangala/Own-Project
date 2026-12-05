@@ -1,0 +1,33 @@
+// firestore.rules
+// Deploy with: firebase deploy --only firestore:rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public ideas collection — any authenticated user can read
+    // Writes are handled server-side via Admin SDK (bypasses these rules)
+    match /artifacts/{appId}/public/data/ideas/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only Admin SDK (server) can write
+    }
+
+    // Public messages (contact terminal submissions)
+    match /artifacts/{appId}/public/data/messages/{docId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['name','subject','body','createdAt'])
+        && request.resource.data.body.size() <= 2000;
+      allow read, update, delete: if false; // Admin only
+    }
+
+    // Private user data — only the owner can read/write
+    match /artifacts/{appId}/users/{userId}/{collection}/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

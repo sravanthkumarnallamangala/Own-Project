@@ -1,0 +1,6 @@
+This folder is for audio and asset placeholders.
+Replace this file with real .wav or .mp3 files before packaging.
+Suggested names:
+- assets/sounds/jump.wav
+- assets/sounds/caught.wav
+- assets/sounds/background.mp3

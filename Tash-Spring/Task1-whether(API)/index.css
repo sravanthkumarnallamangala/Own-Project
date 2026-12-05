@@ -1,0 +1,195 @@
+/* .searchBar {
+    height: 100vh;
+    background: radial-gradient(circle at center, #232323 0%, #000000 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.SearchbarparenDiv {
+    width: 90%;
+    max-width: 600px;
+    height: fit-content;
+    position: relative;
+}
+.inputfield {
+    width: 100%;
+    height: 54px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    outline: none;
+    background-color: #ffffff;
+    border-radius: 27px;
+    padding: 0 55px 0 24px;
+    box-sizing: border-box;
+    font-size: 16px;
+    color: #202124;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.inputfield:focus {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    transform: translateY(-1px);
+}
+
+.searchIcon {
+    position: absolute;
+    right: 20px;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    cursor: pointer;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #5f6368;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.searchIcon:hover {
+    color: #202124;
+    transform: translateY(-50%) scale(1.1);
+} */
+ :root {
+    --glass-bg: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --text-white: #ffffff;
+    --card-radius: 20px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-white);
+    background: url('https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?q=80&w=2000&auto=format&fit=crop') no-repeat center center fixed;
+    background-size: cover;
+    min-height: 100vh;
+}
+
+.background-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.3); /* Darkens the photo for better contrast */
+    z-index: -1;
+}
+
+.app-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+/* Search Bar Styling */
+.search-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 40px;
+}
+
+.search-bar {
+    background: white;
+    border-radius: 50px;
+    padding: 10px 25px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+}
+
+.search-bar input {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 16px;
+}
+
+.search-icon { color: #333; cursor: pointer; }
+
+/* Grid Layout Structure */
+.grid-container {
+    display: grid;
+    grid-template-columns: 350px 1fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    gap: 25px;
+    grid-template-areas: 
+        "main metrics metrics"
+        "main aqi sun"
+        "forecast hourly hourly";
+}
+
+/* Glass Card Base */
+.glass-card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--card-radius);
+    padding: 20px;
+    transition: transform 0.3s ease;
+}
+
+/* Area Assignments */
+.main-weather { grid-area: main; }
+.forecast-5day { grid-area: forecast; }
+.metrics-row { grid-area: metrics; display: flex; gap: 15px; }
+.aqi-card { grid-area: aqi; }
+.sun-card { grid-area: sun; }
+.hourly-card { grid-area: hourly; }
+
+/* Internal Component Styling */
+.city-name { font-weight: 600; font-size: 2rem; }
+.degree { 
+    font-size: 5rem; 
+    font-weight: 200; 
+    margin: 10px 0; 
+    background: linear-gradient(to bottom, #fff, #ccc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.card-title { font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; color: rgba(255,255,255,0.6); }
+
+.forecast-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.9rem;
+}
+
+.metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.metrics-row .metric { text-align: center; font-size: 0.9rem; line-height: 1.6; }
+
+.aqi-flex, .sun-flex {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    margin-top: 10px;
+}
+
+.hourly-scroll {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+}
+
+.hour-pill {
+    min-width: 100px;
+    background: rgba(255,255,255,0.05);
+    padding: 15px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+/* Custom Scrollbar for the Hourly Section */
+.hourly-scroll::-webkit-scrollbar { height: 4px; }
+.hourly-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }

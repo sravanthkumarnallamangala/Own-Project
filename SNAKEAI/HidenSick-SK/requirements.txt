@@ -1,0 +1,26 @@
+# Hide & Seek 3D Game - Hand Gesture Controlled
+# Core Dependencies
+opencv-python>=4.8.0
+mediapipe>=0.10.0
+numpy>=1.24.0
+pygame>=2.5.0
+
+# 3D Game Engine
+ursina>=7.0.0
+panda3d>=1.10.0
+
+# Hand Tracking & Gesture Recognition
+pillow>=9.0.0
+
+# Networking (for multiplayer support)
+python-socketio>=5.0.0
+python-engineio>=4.0.0
+
+# Data Processing
+scipy>=1.10.0
+scikit-learn>=1.0.0
+
+# Utilities
+python-dotenv>=0.21.0
+pyyaml>=6.0
+pyinstaller>=5.9.0

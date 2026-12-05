@@ -1,0 +1,31 @@
+# Local secrets and environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated output
+**/node_modules/
+**/venv/
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.cache/
+**/dist/
+**/build/
+
+# Local data, archives, and compiled binaries
+/.RData
+*.zip
+*.exe
+*.dll
+*.pyd
+*.pkg
+
+# Keep independent Git repositories separate from this repository
+Agri/agp-portal/src/client/
+Pancreatic-Cancer-Detection-using-Deep-Learning/
+PRISM/
+PRISM-SK/
+SK/client/
+Sravanth - Projects/
+Task-SK/FIE-SK/

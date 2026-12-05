@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+  input, select, textarea { font-family: 'DM Sans', sans-serif; }
+}
+
+@layer components {
+  /* Glass card */
+  .glass { @apply bg-white/5 backdrop-blur-md border border-white/10; }
+  .glass-dark { @apply bg-night-900/80 backdrop-blur-xl border border-white/5; }
+  .glass-light { @apply bg-white/10 backdrop-blur-sm border border-white/20; }
+
+  /* Cards */
+  .card { @apply glass rounded-2xl p-5 md:p-6; }
+  .card-sm { @apply glass rounded-xl p-4; }
+
+  /* Inputs */
+  .input {
+    @apply w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white
+    placeholder-slate-500 focus:outline-none focus:border-agrama-400 focus:ring-1
+    focus:ring-agrama-400/30 transition-all duration-200 text-sm;
+  }
+  .input-lg { @apply input py-4 text-base; }
+
+  /* Buttons */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-agrama-500
+    hover:bg-agrama-400 active:bg-agrama-600 text-white font-semibold rounded-xl
+    transition-all duration-200 shadow-glow-sm hover:shadow-glow active:scale-95
+    disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-agrama-500 select-none;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white/5
+    hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300
+    hover:text-white font-medium rounded-xl transition-all duration-200 active:scale-95 select-none;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-red-500/10
+    hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300
+    font-medium rounded-xl transition-all duration-200 active:scale-95 select-none;
+  }
+    .btn-success {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-green-500/10
+    hover:bg-green-500/20 border border-green-500/20 text-green-400 hover:text-green-300
+    font-medium rounded-xl transition-all duration-200 active:scale-95 select-none;
+  }
+  .btn-icon {
+    @apply w-10 h-10 flex items-center justify-center rounded-xl bg-white/5
+    hover:bg-white/10 border border-white/10 transition-all duration-200 active:scale-95;
+  }
+
+  /* Status pills */
+  .pill { @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border; }
+  .pill-pending { @apply pill bg-earth-400/10 text-earth-400 border-earth-400/20; }
+  .pill-progress { @apply pill bg-agrama-400/10 text-agrama-400 border-agrama-400/20; }
+  .pill-resolved { @apply pill bg-forest-400/10 text-forest-400 border-forest-400/20; }
+  .pill-rejected { @apply pill bg-red-400/10 text-red-400 border-red-400/20; }
+  .pill-acknowledged { @apply pill bg-purple-400/10 text-purple-400 border-purple-400/20; }
+
+  /* Nav items */
+  .nav-item {
+    @apply flex flex-col items-center gap-1 py-2 px-3 rounded-xl text-slate-500
+    hover:text-agrama-400 transition-all duration-200 relative cursor-pointer;
+  }
+  .nav-item.active { @apply text-agrama-400 bg-agrama-500/10; }
+
+  /* Section header */
+  .section-title { @apply text-xl font-bold text-white font-display tracking-tight; }
+  .section-sub { @apply text-sm text-slate-400 mt-0.5; }
+
+  /* Floating action button */
+  .fab {
+    @apply fixed bottom-24 right-4 md:bottom-8 md:right-8 w-14 h-14 bg-agrama-500
+    hover:bg-agrama-400 text-white rounded-full shadow-glow flex items-center justify-center
+    text-xl transition-all duration-200 z-50 active:scale-90;
+  }
+
+  /* Category chip */
+  .cat-chip {
+    @apply flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium
+    transition-all duration-200 cursor-pointer select-none active:scale-95;
+  }
+  .cat-chip-active { @apply bg-agrama-500/20 border-agrama-400/40 text-white; }
+  .cat-chip-idle { @apply bg-white/5 border-white/10 text-slate-400 hover:border-white/20; }
+
+  /* Shimmer skeleton */
+  .skeleton {
+    @apply rounded-xl bg-gradient-to-r from-white/5 via-white/10 to-white/5
+    animate-shimmer bg-[length:200%_100%];
+  }
+
+  /* Bottom nav safe area */
+  .bottom-nav { @apply fixed bottom-0 left-0 right-0 z-50 glass-dark border-t border-white/5 px-2 pb-safe; }
+}
+
+/* Leaflet overrides */
+.leaflet-container { background: #0f172a !important; border-radius: 1rem; }
+.leaflet-tile { filter: brightness(0.7) saturate(0.8) !important; }
+.leaflet-popup-content-wrapper { background: #1e293b !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 12px !important; box-shadow: 0 20px 60px rgba(0,0,0,0.5) !important; }
+.leaflet-popup-tip { background: #1e293b !important; }
+.leaflet-control-zoom a { background: #1e293b !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,0.1) !important; }
+
+/* Chart.js canvas */
+canvas { max-width: 100%; }
+
+/* PWA safe areas */
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0.5rem);
+}
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+}
+.pb-safe { padding-bottom: var(--safe-bottom); }
+
+/* Floating orb background */
+.orb {
+  position: fixed; border-radius: 50%; filter: blur(80px);
+  animation: float 8s ease-in-out infinite; pointer-events: none; z-index: 0;
+}
+
+/* Custom animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes bounceDot {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
+}
