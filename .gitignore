@@ -2,24 +2,12 @@
 **/.env
 **/.env.*
 !**/.env.example
-
-# Dependencies and generated output
-**/node_modules/
-**/venv/
-**/.venv/
-**/__pycache__/
-**/*.py[cod]
-**/.cache/
-**/dist/
-**/build/
-
-# Local data, archives, and compiled binaries
-/.RData
-*.zip
-*.exe
-*.dll
-*.pyd
-*.pkg
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.key
+**/id_rsa
+**/id_ed25519
 
 # Keep independent Git repositories separate from this repository
 Agri/agp-portal/src/client/
